@@ -2037,6 +2037,11 @@ details.info .row{margin-top:10px}
 
   // Target RIR for the last main set, as a number the stepper can start from.
   var MAIN_RIR = { Accumulation: 2, Intensification: 1, Realization: 0 };
+  // v3 shows no RIR on an exercise with a rep range: it progresses when every set reaches the top
+  // of the range, whatever the RIR, so a "RIR 2" beside the range only read as a second test.
+  // The number stays in the data (a fixed-rep slot still needs it). The machine plan keeps its
+  // stop-short cue, which is there to teach effort to someone new to lifting.
+  var NO_RANGE_RIR = ONBOARDING;
 
   // Plain mode has no waves: four-week blocks, three building weeks then a lighter one.
   function blockOf(w) { return Math.ceil(w / 4); }
@@ -2172,7 +2177,7 @@ details.info .row{margin-top:10px}
       if (s.amrap) { amrapSet = s; }
       var repsTxt = E.repsLabel(s.reps, s.top);
       var target = 'Target ' + repsTxt + (s.amrap ? '+' : '') +
-        (s.amrap && isMain ? ' · ' + (RESERVE_TAG[phase] || 'AMRAP') : (tRir !== '' ? ' @ RIR ' + tRir : '')) +
+        (s.amrap && isMain ? ' · ' + (RESERVE_TAG[phase] || 'AMRAP') : (tRir !== '' && !(NO_RANGE_RIR && !isMain && s.top) ? ' @ RIR ' + tRir : '')) +
         (isMain ? ' · ' + Math.round(s.pct * 1000) / 10 + '% TM' : '');
       // What this set was last time, faint inside the cell until it is logged (Hevy's "Previous").
       var was = EXTRAS && prev && !isMain && prev.entry.sets ? prev.entry.sets[i] : null;
@@ -2195,7 +2200,7 @@ details.info .row{margin-top:10px}
 
     var meta = isMain
       ? p.wave + ' wave · TM ' + fmt((E.tracked(p.movement, state.lifts) || {}).tm) + ' ' + U()
-      : [p.label ? esc(p.label) : '', p.sets.length + ' × ' + (p.sets[0] ? E.repsLabel(p.sets[0].reps, p.sets[0].top) : ''), p.rir !== undefined ? 'RIR ' + p.rir : ''].filter(Boolean).join(' · ');
+      : [p.label ? esc(p.label) : '', p.sets.length + ' × ' + (p.sets[0] ? E.repsLabel(p.sets[0].reps, p.sets[0].top) : ''), p.rir !== undefined && !(NO_RANGE_RIR && p.sets[0] && p.sets[0].top) ? 'RIR ' + p.rir : ''].filter(Boolean).join(' · ');
     var head = '<div class="slot-head"><div><span class="kindtag ' + p.kind + '">' + esc(p.slot.tag || p.kind) + '</span>' +
       '<div class="slot-name">' + esc(p.movement) + '</div><div class="slot-meta">' + meta + '</div>' +
       // The machine plan puts the swap where it is needed, not inside More.
@@ -3015,7 +3020,9 @@ details.info .row{margin-top:10px}
         loadCtl += '<label>Sets <input type="number" min="1" step="1" class="s-sets" value="' + s.sets + '"></label>' +
           '<label>Reps <input type="number" min="1" step="1" class="s-reps" value="' + s.reps + '"></label>' +
           '<label>to <input type="number" min="1" step="1" class="s-reps-top" value="' + (E.repTop(s) || '') + '" placeholder="–"></label>' +
-          '<label>RIR <input type="number" min="0" step="1" class="s-rir" value="' + (s.rir === undefined ? '' : s.rir) + '"></label>' +
+          // A rep range progresses on reps alone, so in v3 its RIR box is hidden (it stays in the
+          // page so a save keeps the number); fixed reps still need one.
+          '<label' + (NO_RANGE_RIR && E.repTop(s) ? ' hidden' : '') + '>RIR <input type="number" min="0" step="1" class="s-rir" value="' + (s.rir === undefined ? '' : s.rir) + '"></label>' +
           // The equipment class decides the progression step for this exercise.
           '<label>Equipment <select class="s-equip" data-movement="' + esc(s.movement) + '">' +
           P0.equipment.map(function (eq) {
@@ -3023,7 +3030,8 @@ details.info .row{margin-top:10px}
             return '<option value="' + eq + '"' + (eq === cur ? ' selected' : '') + '>' + esc(equipName(eq)) + '</option>';
           }).join('') + '</select></label>' +
           '<span class="hint">' + (E.repTop(s)
-            ? 'Range: keep the weight and add reps. Once every set reaches ' + E.repTop(s) + ', the weight goes up next session and you drop back to ' + s.reps + '. RIR ' + (s.rir === undefined ? '?' : s.rir) + ' is where to stop, not a test.'
+            ? 'Range: keep the weight and add reps. Once every set reaches ' + E.repTop(s) + ', the weight goes up next session and you drop back to ' + s.reps + '.' +
+              (NO_RANGE_RIR ? '' : ' RIR ' + (s.rir === undefined ? '?' : s.rir) + ' is where to stop, not a test.')
             : 'Fixed reps: the weight goes up when every set hits ' + s.reps + ' with a higher RIR than asked. Fill in "to" for a range.') + '</span>';
       } else {
         loadCtl = '<span class="hint">Sets, reps and percentages come from the ' + E.waveFor(week, P0.waveSlots) + ' wave table.</span>';
@@ -3899,7 +3907,7 @@ details.info .row{margin-top:10px}
     return '<td class="lib-reps"><span class="lib-lbl">Reps</span><div class="lib-reps-row" data-movement="' + esc(name) + '">' +
       '<input type="number" inputmode="numeric" min="1" step="1" class="lib-r lib-lo" aria-label="Fewest reps" value="' + v(0) + '" placeholder="' + ph(0) + '">' +
       '<span>to</span><input type="number" inputmode="numeric" min="1" step="1" class="lib-r lib-hi" aria-label="Most reps" value="' + v(1) + '" placeholder="' + ph(1) + '">' +
-      '<span>RIR</span><input type="number" inputmode="numeric" min="0" step="1" class="lib-r lib-rir" aria-label="Reps in reserve" value="' + v(2) + '" placeholder="' + ph(2) + '"></div>' +
+      (NO_RANGE_RIR ? '' : '<span>RIR</span><input type="number" inputmode="numeric" min="0" step="1" class="lib-r lib-rir" aria-label="Reps in reserve" value="' + v(2) + '" placeholder="' + ph(2) + '">') + '</div>' +
       '<div class="hint sm reps-src">' + esc(own ? 'set by you' : !base ? 'no scheme (timed or yours): the slot keeps its numbers' : templateSlotFor(name) ? 'from the plan' : 'from the library') + '</div></td>';
   }
 
@@ -5461,7 +5469,8 @@ details.info .row{margin-top:10px}
   // re-render would take the focus out of the box).
   function libRepsChange(row) {
     var name = row.dataset.movement;
-    var lo = num(row.querySelector('.lib-lo').value), hi = num(row.querySelector('.lib-hi').value), rir = num(row.querySelector('.lib-rir').value);
+    var rirBox = row.querySelector('.lib-rir');
+    var lo = num(row.querySelector('.lib-lo').value), hi = num(row.querySelector('.lib-hi').value), rir = rirBox ? num(rirBox.value) : null;
     var before = ownScheme(name) || defaultScheme(name), base = defaultScheme(name);
     var src = row.parentNode.querySelector('.reps-src');
     if (lo === null && hi === null && rir === null) {
@@ -5473,13 +5482,15 @@ details.info .row{margin-top:10px}
       return;
     }
     var b = base || [null, null, 1];
-    lo = lo === null ? b[0] : lo; hi = hi === null ? b[1] : hi; rir = rir === null ? (b[2] === undefined ? 1 : b[2]) : rir;
+    // With no RIR box (v3), the number the exercise already had is kept.
+    var had = ownScheme(name) || b;
+    lo = lo === null ? b[0] : lo; hi = hi === null ? b[1] : hi; rir = rir === null ? (had[2] === undefined ? 1 : had[2]) : rir;
     if (!(lo >= 1) || !(hi > lo)) { toast('The most reps has to be above the fewest'); return; }
     state.movementSchemes[name] = [lo, hi, rir];
     var n = propagateScheme(name, before, [lo, hi, rir]);
     save();
     if (src) { src.textContent = 'set by you'; }
-    toast(name + ': ' + lo + '–' + hi + ' at RIR ' + rir + (n ? ', updated in ' + n + ' place' + (n === 1 ? '' : 's') + ' in your plan' : ''));
+    toast(name + ': ' + lo + '–' + hi + (NO_RANGE_RIR ? '' : ' at RIR ' + rir) + (n ? ', updated in ' + n + ' place' + (n === 1 ? '' : 's') + ' in your plan' : ''));
   }
 
   document.addEventListener('change', function (e) {
