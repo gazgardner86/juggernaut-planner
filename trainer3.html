@@ -238,6 +238,8 @@ label.check{display:flex;align-items:center;gap:6px}
 /* last time, faint inside each set until it is logged */
 .setcell .c-prev{font-size:10px;line-height:1.1;color:var(--faint);font-variant-numeric:tabular-nums}
 .setcell.done .c-prev,.setcell.draft .c-prev{display:none}
+.setcell .c-flag{font-size:10px;line-height:1.1;font-weight:600;letter-spacing:.02em}
+.setcell .c-flag:empty{display:none}
 /* warm-up chips carry their plates */
 .warm .chip{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15}
 .warm .w-pl{font-size:10px;color:var(--muted)}
@@ -1891,6 +1893,8 @@ details.info .row{margin-top:10px}
 
   // Target RIR for the last main set, as a number the stepper can start from.
   var MAIN_RIR = { Accumulation: 2, Intensification: 1, Realization: 0 };
+  // The top of each range ("RIR 2-3", "1-2"): more left than this on the final set was easier than planned.
+  var MAIN_RIR_TOP = { Accumulation: 3, Intensification: 2, Realization: 0 };
   // v3 shows no RIR on an exercise with a rep range: it progresses when every set reaches the top
   // of the range, whatever the RIR, so a "RIR 2" beside the range only read as a second test.
   // The number stays in the data (a fixed-rep slot still needs it). The machine plan keeps its
@@ -2045,7 +2049,7 @@ details.info .row{margin-top:10px}
       var prevTxt = was && was.reps ? (was.kg === null || was.kg === undefined ? '?' : fmt(was.kg)) + '×' + was.reps : '';
       cells += '<button type="button" class="setcell' + (s.amrap ? ' amrap' : '') + '" data-action="cell" data-i="' + i + '" aria-label="Set ' + s.n + '">' +
         '<span class="c-kg"></span><span class="c-reps"></span>' + (prevTxt ? '<span class="c-prev" title="Last time">' + esc(prevTxt) + '</span>' : '') + '</button>';
-      editors += '<div class="editor" data-i="' + i + '"' + (plateKind(p.movement, p.slot.load.kind) ? ' data-plates="' + plateKind(p.movement, p.slot.load.kind) + '"' : '') + ' data-treps="' + s.reps + '" data-ttop="' + (s.top || '') + '" data-trir="' + tRir + '"' + (askHere && isMain ? ' data-trir-txt="' + esc((RESERVE_TAG[phase] || '').replace(/^RIR /, '').replace('AMRAP', '0').replace('-', '–')) + '"' : '') + ' data-amrap="' + (s.amrap ? 1 : 0) + '" data-logged="' + (lg.reps !== null && lg.reps !== undefined ? 1 : 0) + '" hidden>' +
+      editors += '<div class="editor" data-i="' + i + '"' + (plateKind(p.movement, p.slot.load.kind) ? ' data-plates="' + plateKind(p.movement, p.slot.load.kind) + '"' : '') + ' data-treps="' + s.reps + '" data-ttop="' + (s.top || '') + '" data-trir="' + tRir + '"' + (askHere && isMain ? ' data-trir-txt="' + esc((RESERVE_TAG[phase] || '').replace(/^RIR /, '').replace('AMRAP', '0').replace('-', '–')) + '" data-trir-top="' + (MAIN_RIR_TOP[phase] === undefined ? '' : MAIN_RIR_TOP[phase]) + '"' : '') + ' data-amrap="' + (s.amrap ? 1 : 0) + '" data-logged="' + (lg.reps !== null && lg.reps !== undefined ? 1 : 0) + '" hidden>' +
         '<div class="ed-head"><span class="ed-title">Set ' + s.n + '</span><span class="ed-target">' + esc(target) + '</span></div>' +
         '<div class="ed-fields">' +
         field('Reps', '<input type="number" inputmode="numeric" step="1" min="0" class="in-reps" data-i="' + i + '" value="' + repVal + '" placeholder="' + repsTxt + '">', 1) +
@@ -2116,11 +2120,25 @@ details.info .row{margin-top:10px}
     if (!ed || !cell) { return; }
     var reps = num(ed.querySelector('.in-reps').value), rir = num(ed.querySelector('.in-rir').value), kg = num(ed.querySelector('.in-kg').value);
     var tReps = num(ed.dataset.treps), tTop = num(ed.dataset.ttop), tRir = num(ed.dataset.trir), amrap = ed.dataset.amrap === '1';
+    // Only a main lift's final set has a top to its RIR range (data-trir-top); on a fixed-rep
+    // accessory, beating the RIR is how the weight goes up, so "easier" is not flagged there.
+    var tRirTop = ed.dataset.trirTop === undefined || ed.dataset.trirTop === '' ? null : num(ed.dataset.trirTop);
+    var harder = rir !== null && tRir !== null && rir < tRir;
+    var easier = rir !== null && tRirTop !== null && rir > tRirTop;
     var done = isLogged(ed), typed = reps !== null;
     var short = done && ((tReps !== null && reps < tReps) || (rir !== null && tRir !== null && rir < tRir));
     cell.classList.toggle('done', done);
     cell.classList.toggle('draft', !done && typed);
     cell.classList.toggle('short', short);
+    cell.classList.toggle('easy', done && easier);
+    // On a main lift's final set the square says which way the effort went, after the sheet closes.
+    if (tRirTop !== null) {
+      var flag = cell.querySelector('.c-flag');
+      if (!flag) { flag = document.createElement('span'); flag.className = 'c-flag'; cell.appendChild(flag); }
+      flag.textContent = done && harder ? 'harder' : done && easier ? 'easier' : '';
+      flag.title = done && harder ? 'Harder than planned: fewer reps left than the week asks for'
+        : done && easier ? 'Easier than planned: more reps left than the week asks for' : '';
+    }
     cell.querySelector('.c-kg').textContent = kg === null ? '–' : fmt(kg);
     cell.querySelector('.c-reps').textContent = typed ? reps + (rir !== null ? ' @ ' + rir : '') : '× ' + E.repsLabel(tReps, tTop) + (amrap ? '+' : '');
     var hints = [];
@@ -2128,7 +2146,8 @@ details.info .row{margin-top:10px}
     if (typed && amrap && tReps !== null && reps > tReps) { hints.push((reps - tReps) + ' over the standard'); }
     if (typed && tTop !== null && reps >= tTop) { hints.push('top of the range — stop here'); }
     if (typed && !done) { hints.push('not logged yet'); }
-    if (rir !== null && tRir !== null && rir < tRir) { hints.push('harder than planned'); }
+    if (harder) { hints.push('harder than planned'); }
+    if (easier) { hints.push('easier than planned'); }
     ed.querySelector('.ed-hint').textContent = hints.join(' · ');
     var pl = ed.querySelector('.ed-plates');
     if (pl) { pl.innerHTML = kg === null ? 'Set a weight to see the plates.' : platesLine(kg, ed.dataset.plates).html; }
@@ -4438,7 +4457,7 @@ details.info .row{margin-top:10px}
       card('Logging a session (Today)',
         list('ul', [
           'Work down the page. The open card shows <b>Next</b>: the set to do, its weight and the plates on each side.',
-          '<b>Main lift:</b> tap <b>Done</b> to log the set as written. The last set is the <b>AMRAP</b>: tap <b>Enter reps</b>, type what you got, and tap how many reps you had left (<b>RIR</b>) to judge the effort. How hard to push depends on the week: 2–3 reps short in Accumulation, 1–2 short in Intensification, all out in Realization. The training max moves on the reps alone.',
+          '<b>Main lift:</b> tap <b>Done</b> to log the set as written. The last set is the <b>AMRAP</b>: tap <b>Enter reps</b>, type what you got, and tap how many reps you had left (<b>RIR</b>) to judge the effort; the set is marked <b>harder</b> or <b>easier</b> when that falls outside the week\'s range. How hard to push depends on the week: 2–3 reps short in Accumulation, 1–2 short in Intensification, all out in Realization. The training max moves on the reps alone.',
           '<b>Accessories:</b> tap the number of <b>reps you did</b>. The last button (the top of the range plus one) opens the set to type more.',
           '<b>Edit set</b> opens the set to change its weight or reps first. Change the weight on one set and the sets after it follow.',
           'Nothing is logged until you tap a reps button, <b>Done</b> or <b>Log</b>. A set you have typed but not logged shows dashed. <b>Undo</b> appears for a few seconds after a one-tap log.',
