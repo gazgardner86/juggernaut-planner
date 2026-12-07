@@ -2042,6 +2042,8 @@ details.info .row{margin-top:10px}
   // The number stays in the data (a fixed-rep slot still needs it). The machine plan keeps its
   // stop-short cue, which is there to teach effort to someone new to lifting.
   var NO_RANGE_RIR = ONBOARDING;
+  // v3 asks for the reps left on each main lift's flagged final set (see renderSlot).
+  var MAIN_RIR_LOG = ONBOARDING;
 
   // Plain mode has no waves: four-week blocks, three building weeks then a lighter one.
   function blockOf(w) { return Math.ceil(w / 4); }
@@ -2158,6 +2160,11 @@ details.info .row{margin-top:10px}
     var askRir = !isMain && !p.repsTop;
     var cells = '', editors = '', amrapSet = null;
     p.sets.forEach(function (s, i) {
+      // v3 also asks on a main lift's flagged final set: the method has you note the reps left
+      // there to judge the effort (2-3 in Accumulation, 1-2 in Intensification, none in
+      // Realization). It never changes the training max, which runs on the reps alone; where it
+      // is logged, the 1RM estimate uses it in place of the assumed reserve.
+      var askHere = askRir || (MAIN_RIR_LOG && isMain && !!s.amrap);
       var lg = logged[i] || {};
       // Each set's weight starts from the set before it, once that one is logged:
       // a first-time exercise has nothing prefilled, and a weight changed on set 1
@@ -2184,14 +2191,14 @@ details.info .row{margin-top:10px}
       var prevTxt = was && was.reps ? (was.kg === null || was.kg === undefined ? '?' : fmt(was.kg)) + '×' + was.reps : '';
       cells += '<button type="button" class="setcell' + (s.amrap ? ' amrap' : '') + '" data-action="cell" data-i="' + i + '" aria-label="Set ' + s.n + '">' +
         '<span class="c-kg"></span><span class="c-reps"></span>' + (prevTxt ? '<span class="c-prev" title="Last time">' + esc(prevTxt) + '</span>' : '') + '</button>';
-      editors += '<div class="editor" data-i="' + i + '"' + (plateKind(p.movement, p.slot.load.kind) ? ' data-plates="' + plateKind(p.movement, p.slot.load.kind) + '"' : '') + ' data-treps="' + s.reps + '" data-ttop="' + (s.top || '') + '" data-trir="' + tRir + '" data-amrap="' + (s.amrap ? 1 : 0) + '" data-logged="' + (lg.reps !== null && lg.reps !== undefined ? 1 : 0) + '" hidden>' +
+      editors += '<div class="editor" data-i="' + i + '"' + (plateKind(p.movement, p.slot.load.kind) ? ' data-plates="' + plateKind(p.movement, p.slot.load.kind) + '"' : '') + ' data-treps="' + s.reps + '" data-ttop="' + (s.top || '') + '" data-trir="' + tRir + '"' + (askHere && isMain ? ' data-trir-txt="' + esc((RESERVE_TAG[phase] || '').replace(/^RIR /, '').replace('AMRAP', '0').replace('-', '–')) + '"' : '') + ' data-amrap="' + (s.amrap ? 1 : 0) + '" data-logged="' + (lg.reps !== null && lg.reps !== undefined ? 1 : 0) + '" hidden>' +
         '<div class="ed-head"><span class="ed-title">Set ' + s.n + '</span><span class="ed-target">' + esc(target) + '</span></div>' +
         '<div class="ed-fields">' +
         field('Reps', '<input type="number" inputmode="numeric" step="1" min="0" class="in-reps" data-i="' + i + '" value="' + repVal + '" placeholder="' + repsTxt + '">', 1) +
-        (askRir
-          ? field('RIR', '<input type="number" inputmode="numeric" step="1" min="0" class="in-rir" data-i="' + i + '" value="' + rirVal + '" placeholder="' + tRir + '">', 1)
+        (askHere
+          ? field('RIR', '<input type="number" inputmode="numeric" step="1" min="0" class="in-rir" data-i="' + i + '" value="' + rirVal + '" placeholder="' + (isMain ? '?' : tRir) + '">', 1)
           : '<input type="hidden" class="in-rir" data-i="' + i + '" value="' + rirVal + '">') +
-        kgFieldHtml(field(U(), '<input type="number" inputmode="decimal" step="0.5" min="0" class="in-kg" data-i="' + i + '" value="' + kgVal + '">', kgStep, askRir)) +
+        kgFieldHtml(field(U(), '<input type="number" inputmode="decimal" step="0.5" min="0" class="in-kg" data-i="' + i + '" value="' + kgVal + '">', kgStep, askHere)) +
         '</div>' +
         '<div class="ed-hint"></div>' + (plateKind(p.movement, p.slot.load.kind) ? '<div class="ed-plates hint sm"></div>' : '') +
         '<div class="ed-actions"><button type="button" data-action="clear-set">Clear</button><button type="button" class="primary" data-action="log-set">Log set</button></div>' +
@@ -3623,11 +3630,12 @@ details.info .row{margin-top:10px}
   function mainFinalEffort(x, week) {
     var phase = E.phaseFor(week);
     if (!x || phase === 'Deload') { return null; }
-    var rir = MAIN_RIR[phase] || 0;
-    return { x: x, kg: x.kg, reps: x.reps, rir: rir, eff: x.reps + rir, v: resultE1RM(x.kg, x.reps + rir) };
+    var logged = typeof x.rir === 'number' && x.rir >= 0;
+    var rir = logged ? x.rir : (MAIN_RIR[phase] || 0);
+    return { x: x, kg: x.kg, reps: x.reps, rir: rir, rirLogged: logged, eff: x.reps + rir, v: resultE1RM(x.kg, x.reps + rir) };
   }
   function effortText(m) {
-    return fmt(m.kg) + ' × ' + m.reps + (m.rir ? ' + ' + m.rir + ' in reserve' : '') + (m.eff > 10 ? ' (over 10 reps, reads high)' : '');
+    return fmt(m.kg) + ' × ' + m.reps + (m.rir ? ' + ' + m.rir + ' in reserve' + (m.rirLogged ? ' (logged)' : '') : '') + (m.eff > 10 ? ' (over 10 reps, reads high)' : '');
   }
 
   function exerciseSessions(movement) {
@@ -4114,8 +4122,10 @@ details.info .row{margin-top:10px}
           var phase = E.phaseFor(week);
           // The session notes say RIR 2-3 in Accumulation and 1-2 in Intensification, and
           // MAIN_RIR holds the lower number of each: what the set is taken to have left.
-          var rir = MAIN_RIR[phase] || 0;
-          out.push({ cycle: cycleNo, week: week, kg: x.kg, reps: x.reps, rir: rir, eff: x.reps + rir, label: 'AMRAP', phase: phase, short: phase !== 'Realization' });
+          // A RIR you logged on the set replaces the assumption.
+          var logged = typeof x.rir === 'number' && x.rir >= 0;
+          var rir = logged ? x.rir : (MAIN_RIR[phase] || 0);
+          out.push({ cycle: cycleNo, week: week, kg: x.kg, reps: x.reps, rir: rir, eff: x.reps + rir, label: 'AMRAP', phase: phase, short: phase !== 'Realization' || rir > 0, rirLogged: logged });
         }
       }
      });
@@ -4159,8 +4169,10 @@ details.info .row{margin-top:10px}
         : pick.label + (pick.week && pick.week <= P0.weeks ? ', week ' + pick.week : ', end of cycle ' + pick.cycle) + (seasons && pick.week && pick.week <= P0.weeks ? ' of cycle ' + pick.cycle : '');
       if (pick.short) {
         pick.where = pick.phase + ' ' + pick.where;
-        pick.note = 'The session notes say ' + RESERVE_TAG[pick.phase] + ' for ' + pick.phase + ', so this counts the lower number: ' +
-          pick.rir + ' rep' + (pick.rir === 1 ? '' : 's') + ' in reserve (' + pick.reps + ' + ' + pick.rir + ').';
+        pick.note = pick.rirLogged
+          ? 'You logged ' + pick.rir + ' rep' + (pick.rir === 1 ? '' : 's') + ' in reserve on this set, so it counts them (' + pick.reps + ' + ' + pick.rir + ').'
+          : 'The session notes say ' + RESERVE_TAG[pick.phase] + ' for ' + pick.phase + ', so this counts the lower number: ' +
+            pick.rir + ' rep' + (pick.rir === 1 ? '' : 's') + ' in reserve (' + pick.reps + ' + ' + pick.rir + ').';
       }
       if (pool.length > 1) { pick.where += ' · best of your last six weeks'; }
     }
@@ -4572,7 +4584,7 @@ details.info .row{margin-top:10px}
       card('Logging a session (Today)',
         list('ul', [
           'Work down the page. The open card shows <b>Next</b>: the set to do, its weight and the plates on each side.',
-          '<b>Main lift:</b> tap <b>Done</b> to log the set as written. The last set is the <b>AMRAP</b>: tap <b>Enter reps</b> and type what you got. How hard to push depends on the week: 2–3 reps short in Accumulation, 1–2 short in Intensification, all out in Realization.',
+          '<b>Main lift:</b> tap <b>Done</b> to log the set as written. The last set is the <b>AMRAP</b>: tap <b>Enter reps</b>, type what you got, and tap how many reps you had left (<b>RIR</b>) to judge the effort. How hard to push depends on the week: 2–3 reps short in Accumulation, 1–2 short in Intensification, all out in Realization. The training max moves on the reps alone.',
           '<b>Accessories:</b> tap the number of <b>reps you did</b>. The last button (the top of the range plus one) opens the set to type more.',
           '<b>Edit set</b> opens the set to change its weight or reps first. Change the weight on one set and the sets after it follow.',
           'Nothing is logged until you tap a reps button, <b>Done</b> or <b>Log</b>. A set you have typed but not logged shows dashed. <b>Undo</b> appears for a few seconds after a one-tap log.',
