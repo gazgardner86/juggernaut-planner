@@ -3568,9 +3568,11 @@ details.info .row{margin-top:10px}
       grid += '<line class="ch-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(g) + '" y2="' + y(g) + '"/>' +
         '<text class="ch-tick" x="' + (L - 6) + '" y="' + (y(g) + 4) + '" text-anchor="end">' + fmt(Math.round(g * 10) / 10) + '</text>';
     }
-    var every = Math.max(1, Math.ceil(points.length / 6)), xl = '';
+    // A label every few points, and always the last one. A stride label within a stride of the
+    // last would sit on top of it ("C2 W6" printed over "C2 W7"), so it is dropped.
+    var every = Math.max(1, Math.ceil(points.length / 6)), xl = '', lastI = points.length - 1;
     points.forEach(function (p, i) {
-      if (i % every === 0 || i === points.length - 1) { xl += '<text class="ch-tick" x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(p.short) + '</text>'; }
+      if ((i % every === 0 && lastI - i >= every) || i === lastI) { xl += '<text class="ch-tick" x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(p.short) + '</text>'; }
     });
     var path = points.map(function (p, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.v).toFixed(1); }).join(' ');
     var dots = points.map(function (p, i) {
