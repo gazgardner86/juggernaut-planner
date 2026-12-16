@@ -3505,13 +3505,33 @@ details.info .row{margin-top:10px}
     var phase = E.phaseFor(week);
     if (!x || phase === 'Deload') { return null; }
     var logged = typeof x.rir === 'number' && x.rir >= 0;
-    var rir = logged ? x.rir : (MAIN_RIR[phase] || 0);
-    // All-out enough to read a 1RM from: a Realization AMRAP, or any final set where you logged
-    // 3 or fewer reps left. An Accumulation or Intensification set with no RIR logged is far
-    // from failure at 60-72% of the training max, so the reserve the week "leaves" (2 or 1) is a
-    // guess that reads low by a lot: those points are drawn faint and kept out of the trend.
-    var solid = logged ? rir <= 3 : phase === 'Realization';
-    return { x: x, kg: x.kg, reps: x.reps, rir: rir, rirLogged: logged, solid: solid, eff: x.reps + rir, v: resultE1RM(x.kg, x.reps + rir) };
+    // The formulas are built on reps to failure, so a 1RM is read from an all-out set: a
+    // Realization AMRAP, or any final set where you logged 3 or fewer reps left (which then count,
+    // reps + reps left, the usual RIR method). No reserve is ever assumed: an Accumulation or
+    // Intensification set with no RIR logged is far from failure at 60-72% of the training max,
+    // and a guessed reserve there read low by 25-30%. Such a set counts only the reps done, is
+    // drawn faint, and is kept out of the trend. A RIR over 3 is too far from failure to trust,
+    // so it is not added either.
+    var counted = logged && x.rir <= 3 ? x.rir : 0;
+    var solid = logged ? x.rir <= 3 : phase === 'Realization';
+    return { x: x, kg: x.kg, reps: x.reps, rir: counted, rirLogged: logged, solid: solid, eff: x.reps + counted, v: resultE1RM(x.kg, x.reps + counted) };
+  }
+  // A main lift trained as a support (bench in a v2 press week, say): the same rule. Its best set
+  // with 3 or fewer reps left logged counts as all out (reps + reps left); with none logged, its
+  // best set of 10 reps or fewer is shown faint, from the reps done alone.
+  function supportEffort(sets) {
+    var best = null, plain = null;
+    (sets || []).forEach(function (x) {
+      if (!x || !x.kg || !x.reps) { return; }
+      if (typeof x.rir === 'number' && x.rir >= 0 && x.rir <= 3) {
+        var v = resultE1RM(x.kg, x.reps + x.rir);
+        if (!best || v > best.v) { best = { x: x, kg: x.kg, reps: x.reps, rir: x.rir, rirLogged: true, solid: true, eff: x.reps + x.rir, v: v }; }
+      } else if (x.reps <= 10) {
+        var p = resultE1RM(x.kg, x.reps);
+        if (!plain || p > plain.v) { plain = { x: x, kg: x.kg, reps: x.reps, rir: 0, rirLogged: false, solid: false, eff: x.reps, v: p }; }
+      }
+    });
+    return best || plain;
   }
   function effortText(m) {
     return fmt(m.kg) + ' × ' + m.reps + (m.rir ? ' + ' + m.rir + ' in reserve' + (m.rirLogged ? ' (logged)' : '') : '') + (m.eff > 10 ? ' (over 10 reps, reads high)' : '');
@@ -3609,13 +3629,16 @@ details.info .row{margin-top:10px}
       if (metric === 'e1rm') {
         if (s.main) {
           var m = s.effort;
-          if (m) { pts.push({ v: Math.round(m.v * 2) / 2, short: where, faint: !m.solid, tip: where + ': est. 1RM ' + fmt(Math.round(m.v * 2) / 2) + ' ' + U() + ' from the final set, ' + effortText(m) + (m.solid ? '' : ' — a lighter set, so this reads low') }); }
+          if (m) { pts.push({ v: Math.round(m.v * 2) / 2, short: where, faint: !m.solid, tip: where + ': est. 1RM ' + fmt(Math.round(m.v * 2) / 2) + ' ' + U() + ' from the final set, ' + effortText(m) + (m.solid ? '' : ' — not an all-out set, so this reads low') }); }
+        } else if (isMain) {
+          var se = supportEffort(s.sets);
+          if (se) { pts.push({ v: Math.round(se.v * 2) / 2, short: where, faint: !se.solid, tip: where + ': est. 1RM ' + fmt(Math.round(se.v * 2) / 2) + ' ' + U() + ' from ' + effortText(se) + ', as a support lift' + (se.solid ? '' : ' — not an all-out set, so this reads low') }); }
         } else if (b) { pts.push({ v: Math.round(b.v * 2) / 2, short: where, tip: where + ': est. 1RM ' + fmt(Math.round(b.v * 2) / 2) + ' ' + U() + ' from ' + fmt(b.x.kg) + ' × ' + b.x.reps }); }
       } else if (t) { pts.push({ v: t.kg, short: where, tip: where + ': top set ' + fmt(t.kg) + ' ' + U() + ' × ' + t.reps }); }
     });
     var anyFaint = pts.some(function (q) { return q.faint; });
     var body = pts.length ? lineChartSvg(pts, U()) + '<p class="hint sm chart-tip">Tap a point to read it.</p>' +
-        (anyFaint ? '<p class="hint sm">Solid points are all-out sets: a Realization AMRAP, or a set where you logged 3 or fewer reps left. Faint points are lighter sets and read low, so they are not joined into the line.</p>' : '')
+        (anyFaint ? '<p class="hint sm">Solid points are all-out sets: a Realization AMRAP, or a set where you logged 3 or fewer reps left. Faint points are not all-out sets, so they read low and are not joined into the line.</p>' : '')
       : '<p class="hint">' + (metric === 'e1rm' ? (isMain ? 'No final set logged yet, so no estimate. Switch to top set.' : 'No set of 10 reps or fewer yet, so no estimate. Switch to top set.') : 'Nothing logged yet.') + '</p>';
     return '<section class="card chart-card"><h2>' + (metric === 'e1rm' ? 'Estimated 1RM' : 'Top set') + ' · ' + esc(cur) + '</h2>' +
       '<div class="row wrap"><label>Exercise <select id="chart-ex">' + names.map(function (n) {
@@ -3658,17 +3681,20 @@ details.info .row{margin-top:10px}
     var names = chartExercises();
     if (!names.length) { return ''; }
     var cyclesSeen = false;
+    var mains = E.progressingLifts(programme());
     var rows = names.map(function (n) {
       var heavy = null, e1 = null;
+      var isMainLift = mains.some(function (m) { return nameKey(m) === nameKey(n); });
       exerciseSessions(n).forEach(function (s) {
         if (s.cycle !== (state.cycle || 1)) { cyclesSeen = true; }
         var where = { cycle: s.cycle, week: s.week };
         s.sets.forEach(function (x) {
           if (!heavy || x.kg > heavy.x.kg || (x.kg === heavy.x.kg && x.reps > heavy.x.reps)) { heavy = { x: x, at: where }; }
-          if (!s.main && x.reps <= 10) { var v = resultE1RM(x.kg, x.reps); if (!e1 || v > e1.v) { e1 = { v: v, at: where }; } }
+          if (!s.main && !isMainLift && x.reps <= 10) { var v = resultE1RM(x.kg, x.reps); if (!e1 || v > e1.v) { e1 = { v: v, at: where }; } }
         });
         // A main lift: the final set of each session (see mainFinalEffort), not the ramp.
-        if (s.main && s.effort && (!e1 || s.effort.v > e1.v)) { e1 = { v: s.effort.v, at: where, high: s.effort.eff > 10 }; }
+        var se = s.main ? s.effort : (isMainLift ? supportEffort(s.sets) : null);
+        if (se && se.solid && (!e1 || se.v > e1.v)) { e1 = { v: se.v, at: where, high: se.eff > 10 }; }
       });
       return { n: n, heavy: heavy, e1: e1 };
     });
@@ -3677,7 +3703,7 @@ details.info .row{margin-top:10px}
       rows.map(function (r) {
         return '<tr><td>' + esc(r.n) + '</td><td>' + (r.heavy ? fmt(r.heavy.x.kg) + ' × ' + r.heavy.x.reps + ' <span class="hint sm">' + at(r.heavy.at) + '</span>' : '–') + '</td>' +
           '<td>' + (r.e1 ? '<b>' + fmt(Math.round(r.e1.v * 2) / 2) + '</b>' + (r.e1.high ? '*' : '') + ' <span class="hint sm">' + at(r.e1.at) + '</span>' : '–') + '</td></tr>';
-      }).join('') + '</tbody></table></div><p class="hint sm">Est. 1RM: for a main lift, the final set of each session only (not the ramp before it), with the reserve the week leaves; * means that set was over 10 reps and reads high. For anything else, sets of 10 reps or fewer.</p></section>';
+      }).join('') + '</tbody></table></div><p class="hint sm">' + (PLAIN ? 'Est. 1RM counts sets of 10 reps or fewer.' : 'Est. 1RM: for a main lift, the all-out final set of each session only (a Realization AMRAP, or a set where you logged 3 or fewer reps left; not the ramp before it); * means that set was over 10 reps and reads high. For anything else, sets of 10 reps or fewer.') + '</p></section>';
   }
   function progressExtrasHtml() { return EXTRAS ? exerciseChartCard() + weekSetsCard() + bestsCardHtml() : ''; }
   document.addEventListener('click', function (e) {
@@ -3991,9 +4017,10 @@ details.info .row{margin-top:10px}
   function amrapEfforts(name, sp, logs, cycleNo) {
     var out = [], pr = programmeOf(sp);
     P0.waveSlots.forEach(function (w, slot) {
-     // Every week of a wave but its deload carries a flagged final set. The Realization
-     // one is the true all-out; Accumulation and Intensification stop 2-3 and 1-2 reps
-     // short, so they read a little low, and the card says so.
+     // Every week of a wave but its deload carries a flagged final set, but only a full-effort
+     // one is read: the Realization AMRAP (all out unless a RIR says otherwise), or any week's
+     // where you logged 3 or fewer reps left. Accumulation and Intensification sets stop well
+     // short of failure, and a guessed reserve is not a measurement, so those are not read.
      [1, 2, 3].forEach(function (inWave) {
       var week = slot * 4 + inWave;
       for (var d = 0; d < sp.days.length; d++) {
@@ -4007,12 +4034,11 @@ details.info .row{margin-top:10px}
         var x = ai === -1 ? null : (entry.sets || [])[ai];
         if (x && x.kg > 0 && x.reps >= 1) {
           var phase = E.phaseFor(week);
-          // The session notes say RIR 2-3 in Accumulation and 1-2 in Intensification, and
-          // MAIN_RIR holds the lower number of each: what the set is taken to have left.
-          // A RIR you logged on the set replaces the assumption.
           var logged = typeof x.rir === 'number' && x.rir >= 0;
-          var rir = logged ? x.rir : (MAIN_RIR[phase] || 0);
-          out.push({ cycle: cycleNo, week: week, kg: x.kg, reps: x.reps, rir: rir, eff: x.reps + rir, label: 'AMRAP', phase: phase, short: phase !== 'Realization' || rir > 0, rirLogged: logged });
+          if (logged ? x.rir <= 3 : phase === 'Realization') {
+            var rir = logged ? x.rir : 0;
+            out.push({ cycle: cycleNo, week: week, kg: x.kg, reps: x.reps, rir: rir, eff: x.reps + rir, label: 'AMRAP', phase: phase, short: rir > 0, rirLogged: logged });
+          }
         }
       }
      });
@@ -4032,15 +4058,15 @@ details.info .row{margin-top:10px}
       found = found.concat(amrapEfforts(name, a.programme, a.logs, a.cycle));
     });
     found.sort(function (x, y) { return effortAt(y) - effortAt(x); });
-    // A set counts when it is ten reps or fewer including the reserve it is taken to have
-    // had: past that the estimate is too loose to set a max from.
+    // A set counts when it is ten reps or fewer including any reserve you logged: past that
+    // the estimate is too loose to set a max from.
     var valid = found.filter(function (c) { return c.eff <= 10; });
     var pick = null, pool = [];
     var typedValid = valid.filter(function (c) { return c.inStart; })[0];
     if (typedValid) { pick = typedValid; pool = [typedValid]; }
     else if (valid.length) {
-      // The best of the last six weeks, not just the newest: an Accumulation set is
-      // stopped further short than a Realization one, so the newest is often the lowest.
+      // The best of the last six weeks, not just the newest: a set taken with reps left reads
+      // lower than an all-out one, so the newest is often not the best.
       var newest = effortAt(valid[0]);
       pool = valid.filter(function (c) { return effortAt(c) > newest - 6; });
       pool.forEach(function (c) {
@@ -4054,28 +4080,18 @@ details.info .row{margin-top:10px}
       var seasons = (state.archive || []).length > 0 || cur > 1;
       pick.where = pick.inStart ? pick.label + ', in the start card'
         : pick.label + (pick.week && pick.week <= P0.weeks ? ', week ' + pick.week : ', end of cycle ' + pick.cycle) + (seasons && pick.week && pick.week <= P0.weeks ? ' of cycle ' + pick.cycle : '');
-      if (!pick.short && pick.label === 'AMRAP' && !pick.rirLogged) {
-        pick.note = 'No reps in reserve were logged on this set, so it counts as all out. Log the RIR on the AMRAP next time, and a set with reps left will count them.';
-      }
-      if (pick.short) {
-        pick.where = pick.phase + ' ' + pick.where;
-        pick.note = pick.rirLogged
-          ? 'You logged ' + pick.rir + ' rep' + (pick.rir === 1 ? '' : 's') + ' in reserve on this set, so it counts them (' + pick.reps + ' + ' + pick.rir + ').'
-          : 'The session notes say ' + RESERVE_TAG[pick.phase] + ' for ' + pick.phase + ', so this counts the lower number: ' +
-            pick.rir + ' rep' + (pick.rir === 1 ? '' : 's') + ' in reserve (' + pick.reps + ' + ' + pick.rir + ').';
+      if (pick.label === 'AMRAP') {
+        if (pick.phase !== 'Realization') { pick.where = pick.phase + ' ' + pick.where; }
+        if (!pick.rirLogged) {
+          pick.note = 'No reps in reserve were logged on this set, so it counts as all out. Log the RIR on the AMRAP next time, and a set with reps left will count them.';
+        } else if (pick.rir > 0) {
+          pick.note = 'You logged ' + pick.rir + ' rep' + (pick.rir === 1 ? '' : 's') + ' in reserve on this set, so it counts them (' + pick.reps + ' + ' + pick.rir + ').';
+        }
       }
       if (pool.length > 1) { pick.where += ' · best of your last six weeks'; }
     }
-    // No test and no AMRAP to read (a lift that was only ever a support, say): the best
-    // heavy set in the last six weeks, the same one the start card's suggestion uses.
-    if (!pick) {
-      var pp = cycleProposals().filter(function (x) { return nameKey(x.name) === nameKey(name); })[0];
-      if (pp && pp.best) {
-        pick = { cycle: cur, week: pp.best.week, kg: pp.best.kg, reps: pp.best.reps, rir: 0, eff: pp.best.reps, label: 'best set', short: true,
-          where: 'best set in your last six weeks, week ' + pp.best.week,
-          note: 'Not an all-out set, so this reads low. A test week or an AMRAP gives a truer number.' };
-      }
-    }
+    // Nothing all-out to read is said so, not guessed from a lighter set: a test week, or a
+    // Realization AMRAP, gives one.
     return { effort: pick, loose: loose };
   }
   // What goes into the start card or the training max: the reps include the reserve.
@@ -4105,14 +4121,14 @@ details.info .row{margin-top:10px}
       return '<tr class="rm-auto" data-lift="' + esc(name) + '"><td>' + esc(name) + '<div class="hint sm">TM now ' + (lift ? fmt(lift.tm) : '–') + '</div></td><td>' +
         (e ? '<div><b>' + fmt(e.kg) + ' × ' + e.reps + '</b>' + (e.rir ? ' + ' + e.rir + ' in reserve' : '') + ' <span class="hint sm">' + esc(e.where) + '</span></div><div class="hint sm rm-auto-out">' + rmOutHtml(e.kg, e.eff) + '</div>' +
              (e.note ? '<div class="hint sm">' + esc(e.note) + '</div>' : '')
-           : '<div class="hint">No test or AMRAP set logged yet</div>') +
-        (f.loose && (!e || e.label === 'best set' || effortAt(f.loose) > effortAt(e)) ? looseNote(f.loose) : '') + '</td>' +
+           : '<div class="hint">No all-out set to read yet</div><div class="hint sm">A test week, a Realization AMRAP, or an AMRAP where you logged 3 or fewer reps left.</div>') +
+        (f.loose && (!e || effortAt(f.loose) > effortAt(e)) ? looseNote(f.loose) : '') + '</td>' +
         '<td>' + (e && !e.inStart ? '<button type="button" class="small" data-action="rm-auto-use" data-lift="' + esc(name) + '">' + (start ? 'Use as start' : 'Set TM') + '</button>'
                   : (e ? '<span class="hint sm">in the start card</span>' : '')) + '</td></tr>';
     }).join('');
     var anyUsable = E.progressingLifts(nextProgramme()).some(function (n) { var e = lastMaxEffort(n).effort; return e && !e.inStart; });
     return '<section class="card rm-card"><h2>1RM calculator</h2>' +
-      '<p class="hint">Your training max is 90% of a recent 1RM, the method\'s rule. This reads your last test set or AMRAP, whichever came last, so there is nothing to type. ' +
+      '<p class="hint">Your training max is 90% of a recent 1RM, the method\'s rule. This reads your last all-out set (a test, a Realization AMRAP, or an AMRAP where you logged 3 or fewer reps left), so there is nothing to type. Sets taken with more in the tank read low and are not used. ' +
       (start ? 'Use it and it goes into the start card as that lift\'s result.'
         : 'Your block is running, so using one changes that lift\'s training max now: the waves and the supports follow it from the next session.') + '</p>' +
       '<div class="scroll"><table class="table nc-table"><thead><tr><th>Lift</th><th>Last test or AMRAP</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
