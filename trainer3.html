@@ -2019,11 +2019,11 @@ details.info .row{margin-top:10px}
     var askRir = !isMain && !p.repsTop;
     var cells = '', editors = '', amrapSet = null;
     p.sets.forEach(function (s, i) {
-      // v3 also asks on a main lift's flagged final set: the method has you note the reps left
-      // there to judge the effort (2-3 in Accumulation, 1-2 in Intensification, none in
-      // Realization). It never changes the training max, which runs on the reps alone; where it
-      // is logged, the 1RM estimate uses it in place of the assumed reserve.
-      var askHere = askRir || (MAIN_RIR_LOG && isMain && !!s.amrap);
+      // v3 also asks on a main lift's flagged final set in Accumulation and Intensification: the
+      // method has you note the reps left there to judge the effort (2-3, 1-2). It is a record of
+      // effort; only a set logged with 0 left counts towards a 1RM. Not in Realization: that AMRAP
+      // is all out by definition, so there is nothing to ask.
+      var askHere = askRir || (MAIN_RIR_LOG && isMain && !!s.amrap && phase !== 'Realization');
       var lg = logged[i] || {};
       // Each set's weight starts from the set before it, once that one is logged:
       // a first-time exercise has nothing prefilled, and a weight changed on set 1
@@ -3151,28 +3151,11 @@ details.info .row{margin-top:10px}
       var ai = -1;
       pres.sets.forEach(function (s, i) { if (s.amrap) { ai = i; } });
       var s = ai === -1 ? null : (entry.sets || [])[ai];
-      // Only an all-out set moves the training max: one logged with reps left is not filled in.
-      if (s && s.reps !== null && s.reps !== undefined) { return allOut(s, 'Realization') ? s.reps : null; }
+      // The Realization AMRAP is all out by definition, so its reps are what moves the training max.
+      if (s && s.reps !== null && s.reps !== undefined) { return s.reps; }
     }
     return null;
   }
-  // The reps left logged on a Realization AMRAP, when it was not all out (for the ledger's note).
-  function amrapLeftFor(slot, name) {
-    var week = slot * 4 + 3;
-    for (var d = 0; d < state.programme.days.length; d++) {
-      var log = state.logs[logKey(week, d)];
-      if (!log || !log.slots) { continue; }
-      var pres = E.prescribeDay(programme(), week, d, ctx()).filter(function (p) { return isWaveSlot(p.slot) && nameKey(p.movement) === nameKey(name); })[0];
-      var entry = pres && log.slots[pres.id];
-      if (!entry || nameKey(entry.movement) !== nameKey(name)) { continue; }
-      var ai = -1;
-      pres.sets.forEach(function (s, i) { if (s.amrap) { ai = i; } });
-      var s = ai === -1 ? null : (entry.sets || [])[ai];
-      if (s && s.reps && rirOf(s) > 0) { return { reps: s.reps, left: rirOf(s) }; }
-    }
-    return null;
-  }
-
   // A lift used as the main lift anywhere from this week on still gets an
   // AMRAP, and its TM must move only through that.
   function mainFrom(lift, fromWeek) {
@@ -3524,7 +3507,9 @@ details.info .row{margin-top:10px}
   // with no RIR logged (the method takes it to failure). A set logged with reps left is a record of
   // effort only (the "harder" / "easier" marks) and counts for nothing.
   function rirOf(x) { return x && typeof x.rir === 'number' && x.rir >= 0 ? x.rir : null; }
-  function allOut(x, phase) { var r = rirOf(x); return r === null ? phase === 'Realization' : r === 0; }
+  // A Realization AMRAP is all out by definition (the method takes it to failure, and the app asks
+  // for no RIR there); any other set only when it was logged with 0 reps left.
+  function allOut(x, phase) { return phase === 'Realization' || rirOf(x) === 0; }
   function mainFinalEffort(x, week) {
     var phase = E.phaseFor(week);
     if (!x || phase === 'Deload') { return null; }
@@ -3746,10 +3731,10 @@ details.info .row{margin-top:10px}
         if (!lift || !testedInWave(slot, name)) { return; }
         var k = slot + '|' + name;
         var reps = state.tracker[k];
-        var fromLog = false, notAllOut = null;
+        var fromLog = false;
         if (reps === undefined) {
           var lr = loggedAmrapFor(slot, name);
-          if (lr !== null) { reps = lr; fromLog = true; } else { notAllOut = amrapLeftFor(slot, name); }
+          if (lr !== null) { reps = lr; fromLog = true; }
         }
         // Once applied, the recompute base is the TM the wave was lifted at,
         // not the current TM — otherwise a second Apply compounds.
@@ -3759,8 +3744,7 @@ details.info .row{margin-top:10px}
         rows += '<tr><td>Wk ' + (slot * 4 + 1) + '–' + (slot * 4 + 4) + '</td><td>' + wave + '</td><td>' + esc(name) + '</td>' +
           '<td>' + fmt(base) + '</td><td>' + std + '</td>' +
           '<td><input type="number" min="0" step="1" class="tr-reps" data-k="' + esc(k) + '" value="' + (reps === undefined || reps === null ? '' : reps) + '">' +
-          (fromLog ? '<div class="hint sm">from your week ' + (slot * 4 + 3) + ' log</div>' : '') +
-          (notAllOut ? '<div class="hint sm not-all-out">Week ' + (slot * 4 + 3) + ': ' + notAllOut.reps + ' reps with ' + notAllOut.left + ' left logged. Not all out, so it is not filled in.</div>' : '') + '</td>' +
+          (fromLog ? '<div class="hint sm">from your week ' + (slot * 4 + 3) + ' log</div>' : '') + '</td>' +
           '<td>' + fmt(lift.inc) + '</td><td class="new-tm"><b>' + (nt === null ? '–' : fmt(nt)) + '</b></td>' +
           '<td class="apply-cell">' + (applied ? '<span class="hint">applied ✓</span>'
             : (nt === null ? '' : '<button type="button" class="small" data-action="apply-tm" data-lift="' + esc(name) + '" data-tm="' + nt + '" data-k="' + esc(k) + '" data-base="' + base + '" data-reps="' + reps + '">Apply</button>')) + '</td></tr>';
@@ -4094,9 +4078,8 @@ details.info .row{margin-top:10px}
         : pick.label + (pick.week && pick.week <= P0.weeks ? ', week ' + pick.week : ', end of cycle ' + pick.cycle) + (seasons && pick.week && pick.week <= P0.weeks ? ' of cycle ' + pick.cycle : '');
       if (pick.label === 'AMRAP') {
         if (pick.phase !== 'Realization') { pick.where = pick.phase + ' ' + pick.where; }
-        pick.note = pick.rirLogged
-          ? 'Logged with 0 reps left: all out.'
-          : 'No RIR was logged on this Realization AMRAP, so it counts as all out. If you had reps left, log them and it will not count.';
+        // A Realization AMRAP needs no note: it is all out by definition.
+        if (pick.phase !== 'Realization') { pick.note = 'Logged with 0 reps left: all out.'; }
       }
       if (pool.length > 1) { pick.where += ' · best of your last six weeks'; }
     }
@@ -4500,7 +4483,7 @@ details.info .row{margin-top:10px}
       card('Logging a session (Today)',
         list('ul', [
           'Work down the page. The open card shows <b>Next</b>: the set to do, its weight and the plates on each side.',
-          '<b>Main lift:</b> tap <b>Done</b> to log the set as written. The last set is the <b>AMRAP</b>: tap <b>Enter reps</b>, type what you got, and tap how many reps you had left (<b>RIR</b>) to judge the effort; the set is marked <b>harder</b> or <b>easier</b> when that falls outside the week\'s range. Only an all-out set (0 left) moves your training max or 1RM: RIR is a record of effort, never added to the reps. How hard to push depends on the week: 2–3 reps short in Accumulation, 1–2 short in Intensification, all out in Realization. The training max moves on the reps alone.',
+          '<b>Main lift:</b> tap <b>Done</b> to log the set as written. The last set is the <b>AMRAP</b>: tap <b>Enter reps</b> and type what you got. In Accumulation and Intensification also tap how many reps you had left (<b>RIR</b>) to judge the effort; the set is marked <b>harder</b> or <b>easier</b> when that falls outside the week\'s range. Realization is all out, so it asks for the reps only. Only an all-out set (a Realization AMRAP, or a set with 0 left) moves your training max or 1RM: RIR is a record of effort, never added to the reps. How hard to push depends on the week: 2–3 reps short in Accumulation, 1–2 short in Intensification, all out in Realization. The training max moves on the reps alone.',
           '<b>Accessories:</b> tap the number of <b>reps you did</b>. The last button (the top of the range plus one) opens the set to type more.',
           '<b>Edit set</b> opens the set to change its weight or reps first. Change the weight on one set and the sets after it follow.',
           'Nothing is logged until you tap a reps button, <b>Done</b> or <b>Log</b>. A set you have typed but not logged shows dashed. <b>Undo</b> appears for a few seconds after a one-tap log.',
@@ -5792,7 +5775,8 @@ body.jg-sheet{overflow:hidden}
     // range, which can never earn the weight increase (that needs the top on every set).
     var range = quick && lo !== null && hi !== null && hi > lo;
     sub = '';
-    if (amrap) { sub = 'Enter the reps you got, and how many you had left (RIR).'; }
+    // Realization's AMRAP has no RIR box (it is all out), so it asks for the reps only.
+    if (amrap) { sub = ed.querySelector('input.in-rir[type="number"]') ? 'Enter the reps you got, and how many you had left (RIR).' : 'Enter the reps you got. This set is all out.'; }
     else if (kg === null) { sub = 'No weight yet. Enter the weight you are using.'; }
     else if (typed !== null) { sub = 'Your ' + typed + ' reps are typed but not logged yet.'; }
 
