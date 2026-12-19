@@ -4665,20 +4665,22 @@ details.info .row{margin-top:10px}
         '<p class="hint">Accessory weights start blank. In your first session, enter the weight you use; the app writes it into the weeks ahead.</p>') +
       card('Logging a session (Today)',
         list('ul', [
+          'At the top, <b>How are you today?</b> asks four quick questions (sleep, stress, soreness, motivation, 1 to 5). It does not change the plan; Progress sets it beside how your sessions went. Tap <b>Not today</b> to leave it.',
           'Work down the page. The open card shows <b>Next</b>: the set to do, its weight and the plates on each side.',
           '<b>Main lift:</b> tap <b>Done</b> to log the set as written. The last set is the <b>AMRAP</b>: tap <b>Enter reps</b> and type what you got. In Accumulation and Intensification also tap how many reps you had left (<b>RIR</b>) to judge the effort; the set is marked <b>harder</b> or <b>easier</b> when that falls outside the week\'s range. Realization is all out, so it asks for the reps only. Only an all-out set (a Realization AMRAP, or a set with 0 left) moves your training max or 1RM: RIR is a record of effort, never added to the reps. How hard to push depends on the week: 2–3 reps short in Accumulation, 1–2 short in Intensification, all out in Realization. The training max moves on the reps alone.',
           '<b>Accessories:</b> tap the number of <b>reps you did</b>. The last button (the top of the range plus one) opens the set to type more.',
-          '<b>Edit set</b> opens the set to change its weight or reps first. Change the weight on one set and the sets after it follow.',
+          '<b>Edit set</b> opens the set to change its weight or reps first. Tap the reps or weight box to type on the number pad (the phone keyboard never opens), or use − and +. Change the weight on one set and the sets after it follow.',
           'Nothing is logged until you tap a reps button, <b>Done</b> or <b>Log</b>. A set you have typed but not logged shows dashed. <b>Undo</b> appears for a few seconds after a one-tap log.',
           'The <b>rest timer</b> starts after each set: ' + Math.round(restMain() / 60 * 10) / 10 + ' minutes after a main lift, ' + restAcc() + ' seconds after anything else (change them in Settings).',
-          'Tap a set\'s square to fix it later. <b>Finish</b> shows a summary of the session and moves on to the next day.'
+          'Tap a set\'s square to fix it later; <b>Clear set</b> is at the top left of the set. To start a whole exercise again, use <b>Clear exercise</b> in its More (it asks first, and can be undone).',
+          '<b>Finish</b> shows a summary of the session and moves on to the next day. <b>Copy for coaching</b> in the summary copies the session as text to paste into a check-in.'
         ])) +
       card('How you progress',
         list('ul', [
           '<b>Main lifts:</b> after each Realization week, open Progress, <b>AMRAP &amp; ledger</b>, and tap <b>Apply</b>. New TM = old TM + (AMRAP reps − the standard) × the increment. The standard is the wave\'s number (10, 8, 5 or 3); the increment per rep is in Settings (' + big + ' for squat and deadlift, ' + small + ' for bench and press by default), and only 10 reps over the standard count. Fewer reps than the standard lowers the TM: that is the method correcting itself.',
           '<b>Accessories:</b> once every set reaches the <b>top of its rep range</b>, the weight goes up one jump next time and the reps start again at the bottom. The card tells you when you have earned it.',
           '<b>Deload weeks</b> never move anything.',
-          '<b>Progress</b> also charts every exercise, your estimated 1RM (from the final set of each main-lift session) and your personal bests.'
+          '<b>Progress</b> also charts every exercise, your estimated 1RM (from the final set of each main-lift session) and your personal bests, and shows this week\'s sets on a body map: each muscle fills in as its planned sets are done (tap one for the count).'
         ])) +
       card('The tabs',
         list('ul', [
@@ -4687,7 +4689,7 @@ details.info .row{margin-top:10px}
           '<b>Progress</b>: training maxes, charts, personal bests, and the AMRAP ledger where you apply a new TM.',
           '<b>Library</b>: every exercise, with its kit, weight jump and rep range. A change here follows the exercise wherever it is in the plan.',
           '<b>Setup</b>: training maxes, units, plates, rest timer, theme, and your data. This guide is here too.',
-          'On a card in Today, <b>More</b> has <b>Swap</b> (for this session or from now on), <b>Skip</b> with a reason, and the order buttons. Main lifts cannot be swapped or skipped, because their AMRAP sets your max.'
+          'On a card in Today, <b>More</b> has a <b>pinned note</b> (seat height, grip: it shows every time you do that exercise), <b>Swap</b> (for this session or from now on), <b>Skip</b> with a reason, the order buttons and <b>Clear exercise</b>. Main lifts cannot be swapped or skipped, because their AMRAP sets your max.'
         ])) +
       card('Keeping your data safe',
         list('ul', [
