@@ -83,10 +83,31 @@ tr.amap td{background:var(--accent-tint)}
 .daytab.active{border-color:var(--accent);background:var(--accent-tint);color:var(--accent-deep);font-weight:600}
 .banner{border:1px solid var(--accent);background:var(--accent-tint);color:var(--accent-deep);padding:10px 12px;font-size:13px;margin:0 0 18px}
 .scroll{overflow-x:auto}
-.toast{position:fixed;bottom:calc(var(--nav-h) + 96px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(20px);background:var(--accent-deep);color:var(--bg);padding:10px 18px;font-size:14px;opacity:0;transition:all .25s ease;z-index:10;max-width:90vw}
+.toast{position:fixed;bottom:calc(var(--nav-h) + 96px + env(safe-area-inset-bottom) + var(--vv-b,0px));left:50%;transform:translateX(-50%) translateY(20px);background:var(--accent-deep);color:var(--bg);padding:10px 18px;font-size:14px;opacity:0;transition:all .25s ease;z-index:10;max-width:90vw;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 /* bottom nav */
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;-webkit-transform:translateZ(0);transform:translateZ(0);display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:1px solid var(--line);padding:4px max(8px,env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;left:0;right:0;bottom:var(--vv-b,0px);z-index:6;-webkit-transform:translateZ(0);transform:translateZ(0);display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:1px solid var(--line);padding:4px max(8px,env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom))}
+body.kb-open .tabs{visibility:hidden}
+.undo-bar{position:fixed;left:12px;right:12px;bottom:calc(var(--nav-h) + 12px + env(safe-area-inset-bottom) + var(--vv-b,0px));z-index:28;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;background:var(--surface,var(--bg));color:var(--text);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:15px}
+.undo-bar[hidden]{display:none}
+.pin-note{margin:6px 0 0;font-size:14px;color:var(--text)}
+.pin-note[hidden]{display:none}
+.pin-note b{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-strong,var(--accent));margin-right:4px}
+.pin-edit{display:block;margin:6px 0 8px;font-size:13px;color:var(--muted)}
+.pin-edit input{display:block;width:100%;margin-top:4px}
+.ready h2{margin-bottom:4px}
+.ready-q{margin-top:12px}
+.ready-k{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.ready-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.ready-b{min-height:44px;font-weight:600;font-size:16px}
+.ready-b[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+.ready-line{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ready-line button{margin-left:auto}
+.ready-low{margin:8px 0 0}
+.sum-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.copy-box{width:100%;font-family:ui-monospace,monospace;font-size:13px}
+.undo-bar .undo-t{flex:1;min-width:0}
+.undo-bar button{min-height:44px;padding:0 18px;font-weight:700}
 .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:4px;border:0;background:transparent;color:var(--muted);font-size:11px;letter-spacing:.04em}
 .tab:hover{background:transparent;color:var(--text)}
 .tab.active{color:var(--accent-strong);font-weight:600}
@@ -190,7 +211,7 @@ body.editing .actionbar{display:none}
 .card.slot.skipped{opacity:.7}
 .taken-btn{margin-top:8px}
 /* rest timer: a bar across the top, clear of the editor and the bottom bars */
-#rest-bar{position:fixed;left:0;right:0;top:0;z-index:40;padding:calc(8px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-left)) 8px;background:var(--surface,var(--bg));border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+#rest-bar{position:fixed;left:0;right:0;top:var(--vv-t,0px);z-index:40;padding:calc(8px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-left)) 8px;background:var(--surface,var(--bg));border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.12)}
 #rest-bar[hidden]{display:none}
 body.resting{padding-top:calc(64px + env(safe-area-inset-top))}
 #rest-bar .rest-main{display:flex;align-items:baseline;gap:10px;min-width:0}
@@ -235,6 +256,21 @@ body.resting{padding-top:calc(64px + env(safe-area-inset-top))}
 .meter{height:10px;border-radius:5px;background:var(--accent-tint-2);overflow:hidden}
 .meter i{display:block;height:100%;background:var(--accent);border-radius:5px}
 .meter-v{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.bodymap{display:block;width:100%;max-width:420px;margin:8px auto 0}
+.bodymap .bm-plain *{fill:var(--line);opacity:.55}
+.bodymap .bm-m{fill:var(--accent);stroke:var(--surface,var(--bg));stroke-width:1.2;cursor:pointer;outline:none}
+.bodymap .bm-m.bm-zero{fill:var(--line);fill-opacity:.9}
+.bodymap .bm-m.on,.bodymap .bm-m:focus-visible{stroke:var(--text);stroke-width:1.6}
+.bodymap .bm-t{font-size:9px;fill:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.bm-read{text-align:center;font-weight:600;margin:6px 0 4px;min-height:20px}
+.bm-key{display:flex;justify-content:center;gap:14px;font-size:12px;color:var(--muted);margin-bottom:10px}
+.bm-key span{display:inline-flex;align-items:center;gap:6px}
+.bm-sw{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--accent)}
+.bm-sw.bm-zero{background:var(--line)}
+.bm-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;font-size:14px}
+.bm-list li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)}
+.bm-list li b{font-variant-numeric:tabular-nums;font-weight:600}
+.bm-list li.on{color:var(--accent-strong,var(--accent))}
 label.check{display:flex;align-items:center;gap:6px}
 /* last time, faint inside each set until it is logged */
 .setcell .c-prev{font-size:10px;line-height:1.1;color:var(--faint);font-variant-numeric:tabular-nums}
@@ -2229,8 +2265,14 @@ details.info .row{margin-top:10px}
     }
     var swapping = swapOpen === p.id && !isMain;
     var skipping = skipOpen === p.id && !isMain;
-    var infoHtml = ((info && info.kit) || p.note || !isMain)
+    // v3 and the machine plan: start an exercise again (every logged set of it in this session).
+    var pin = pinnedNote(p.movement);
+    // Always offered (logging a set does not re-render the card); with nothing logged it says so.
+    var clearable = EXTRAS && !entry.skipped;
+    var infoHtml = ((info && info.kit) || p.note || !isMain || clearable || EXTRAS)
       ? '<details class="info"' + (swapping || skipping || moveOpen === p.id ? ' open' : '') + '><summary>More</summary>' +
+        (EXTRAS ? '<label class="pin-edit">Pinned note · shows every time you do it' +
+          '<input type="text" class="pin-in" maxlength="120" data-movement="' + esc(p.movement) + '" value="' + esc(pin) + '" placeholder="Seat 4, narrow grip"></label>' : '') +
         (info && info.kit ? '<div>' + esc(info.kit) + (info.note ? ' — ' + esc(info.note) : '') + '</div>' : '') +
         (p.note ? '<div>' + esc(p.note) + '</div>' : '') +
         // The main lift has neither: its wave and AMRAP belong to the lift, and
@@ -2239,12 +2281,13 @@ details.info .row{margin-top:10px}
           '<button type="button" class="small skip-btn" data-action="skip-open" data-slot="' + esc(p.id) + '">Skip exercise</button></div>' +
           '<div class="row"><button type="button" class="small move-btn" data-action="move-slot" data-dir="-1" data-slot="' + esc(p.id) + '"' + (canMoveSlot(day, p.id, -1) ? '' : ' disabled') + '>▲ Move up</button>' +
           '<button type="button" class="small move-btn" data-action="move-slot" data-dir="1" data-slot="' + esc(p.id) + '"' + (canMoveSlot(day, p.id, 1) ? '' : ' disabled') + '>▼ Move down</button></div>' : '') +
+        (clearable ? '<div class="row"><button type="button" class="small clear-ex-btn" data-action="clear-exercise" data-slot="' + esc(p.id) + '">Clear exercise</button></div>' : '') +
         '</details>' + (swapping ? swapPanel(p) : '') + (skipping ? skipPanel(p) : '')
       : '';
     var setNote = isMain && amrapSet ? 'Tap a set to log it. Last set: ' + amrapSet.reps + '+ · ' + (RESERVE_HINT[phase] || '') : '';
 
     return '<div class="card slot' + (isMain ? ' main' : '') + '" data-slot="' + esc(p.id) + '" data-movement="' + esc(p.movement) + '">' +
-      head + infoHtml + prevLine + warm +
+      head + (EXTRAS ? '<p class="pin-note"' + (pin ? '' : ' hidden') + '><b>Note</b> <span>' + esc(pin) + '</span></p>' : '') + infoHtml + prevLine + warm +
       '<div class="setgrid">' + cells + '</div>' +
       '<p class="bump-note"' + (bumpNoteText(entry) ? '' : ' hidden') + '>' + esc(bumpNoteText(entry)) + '</p>' +
       (setNote ? '<p class="set-note">' + setNote + '</p>' : '') +
@@ -2723,6 +2766,7 @@ details.info .row{margin-top:10px}
       tile('Time', st.minutes === null ? '–' : st.minutes + ' min', st.minutes === null ? '' : 'first set to last') +
       tile('Sets', st.sets + ' / ' + st.planned, setsDelta) +
       tile('Volume', st.volume ? st.volume.toLocaleString('en-GB') + ' ' + U() : '–', volDelta) +
+      (ONBOARDING && readinessScore(readinessFor(week, day)) !== null ? tile('Readiness', readinessScore(readinessFor(week, day)) + ' / 5', 'coming in') : '') +
       '</div>' +
       (st.amraps.length ? '<h3>Last sets</h3><ul class="sum-list">' + st.amraps.map(function (a) {
         return '<li><b>' + esc(a.name) + '</b> ' + fmt(a.kg) + ' × ' + a.reps + (a.reps > a.std ? ' · ' + (a.reps - a.std) + ' over the standard' : a.reps < a.std ? ' · ' + (a.std - a.reps) + ' under the standard' : ' · on the standard') + '</li>';
@@ -2731,8 +2775,82 @@ details.info .row{margin-top:10px}
         return '<li><span class="c-pr">PR</span> <b>' + esc(p.name) + '</b> ' + esc(p.text) + '</li>';
       }).join('') + '</ul>' : '<p class="hint">None this time.</p>') +
       (st.skipped.length ? '<p class="hint">Skipped: ' + esc(st.skipped.join(', ')) + '</p>' : '') +
-      '<button type="button" class="primary" data-summary-close>Close</button></div>';
+      '<div class="row sum-btns"><button type="button" data-copy-session="' + week + '|' + day + '">Copy for coaching</button>' +
+      '<button type="button" class="primary" data-summary-close>Close</button></div></div>';
   }
+
+  // The session as plain text, to paste into a coaching check-in (or anywhere else): what was
+  // planned, what was done set by set, skips with their reasons, records, readiness and time.
+  function sessionText(week, day) {
+    var log = state.logs[logKey(week, day)];
+    var pres = E.prescribeDay(programme(), week, day, ctx());
+    var st = sessionStats(week, day);
+    var u = U();
+    var head = 'Week ' + week + ' · ' + programme().days[day].name + (PLAIN ? '' : ' · ' + E.phaseFor(week)) +
+      (log && log.date ? ' · ' + log.date : '') + (st.minutes ? ' · ' + st.minutes + ' min' : '');
+    var lines = [head];
+    var r = readinessFor(week, day);
+    if (r && READINESS.some(function (q) { return r[q.id]; })) {
+      lines.push('Readiness (5 = good): ' + READINESS.filter(function (q) { return r[q.id]; }).map(function (q) { return q.short + ' ' + r[q.id] + '/5'; }).join(', ') +
+        (readinessScore(r) !== null ? ' (score ' + readinessScore(r) + '/5)' : ''));
+    }
+    pres.forEach(function (p) {
+      var e = log && log.slots[p.id];
+      var target = p.sets.length + ' × ' + p.sets[0].reps + (p.sets[0].top ? '-' + p.sets[0].top : '') + (p.sets[p.sets.length - 1].amrap ? '+' : '');
+      if (e && e.skipped) {
+        lines.push(p.movement + ': skipped (' + e.skipped.reason + (e.skipped.note ? ': ' + e.skipped.note : '') + ')');
+        return;
+      }
+      var done = (e && e.sets || []).map(function (x) {
+        if (!x || x.reps === null || x.reps === undefined) { return null; }
+        return (x.kg !== null && x.kg !== undefined ? fmt(x.kg) + '×' : '') + x.reps + (x.rir !== null && x.rir !== undefined ? ' @' + x.rir : '');
+      }).filter(function (x) { return x; });
+      var name = p.movement !== (e && e.movement) && e && e.movement ? e.movement : p.movement;
+      lines.push(name + ' (' + target + (isWaveSlot(p.slot) && p.sets[p.sets.length - 1].kg ? ', top ' + fmt(p.sets[p.sets.length - 1].kg) + ' ' + u : '') + '): ' +
+        (done.length ? done.join(', ') : 'not done'));
+    });
+    lines.push('Sets ' + st.sets + '/' + st.planned + (st.volume ? ' · volume ' + st.volume.toLocaleString('en-GB') + ' ' + u : ''));
+    if (st.prs.length) { lines.push('Records: ' + st.prs.map(function (x) { return x.name + ' ' + x.text; }).join('; ')); }
+    lines.push('(@ = reps left)');
+    return lines.join('\n');
+  }
+  function copyText(text) {
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+      return ok;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return fallback(); });
+    }
+    return Promise.resolve(fallback());
+  }
+  function copySession(week, day) {
+    var text = sessionText(week, day);
+    copyText(text).then(function (ok) {
+      if (ok) { toast('Session copied · paste it into your check-in'); return; }
+      // Nothing could reach the clipboard: show the text to copy by hand.
+      var box = document.createElement('div');
+      box.id = 'sess-summary';
+      box.innerHTML = '<div class="sum-card" role="dialog" aria-modal="true"><h2>Copy this</h2><textarea class="copy-box" rows="12" readonly></textarea>' +
+        '<div class="row sum-btns"><button type="button" class="primary" data-summary-close>Close</button></div></div>';
+      var old = document.getElementById('sess-summary'); if (old) { old.remove(); }
+      document.body.appendChild(box);
+      box.querySelector('textarea').value = text;
+      box.querySelector('textarea').select();
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-copy-session]') : null;
+    if (!b) { return; }
+    if (state.ui.tab === 'today') { readSession(); }
+    var wd = b.dataset.copySession.split('|');
+    copySession(Number(wd[0]), Number(wd[1]));
+  });
   function showSummary(week, day) {
     if (!EXTRAS) { return; }
     var old = document.getElementById('sess-summary');
@@ -2961,7 +3079,7 @@ details.info .row{margin-top:10px}
         // v2 does not roll over: the next block is its own app, which reads a backup.
         : '<div class="card"><p class="hint" style="margin:0">Last week of this block. When the deload is done, export your data from Setup (Export JSON). ' +
           'The next block is <a href="./trainer3.html">the v3 app</a>, which can read that file and set your starting maxes.</p></div>';
-    return sessionHeader(week, day) + planBit + measure + endNote +
+    return sessionHeader(week, day) + readinessCard(week, day) + planBit + measure + endNote +
       prescribed.map(function (p, i) {
         var html = renderSlot(p, week, day, i);
         if (!EXTRAS) { return html; }
@@ -3795,7 +3913,45 @@ details.info .row{margin-top:10px}
       '<button type="button" role="tab" aria-selected="' + (metric === 'top') + '" class="' + (metric === 'top' ? 'on' : '') + '" data-action="chart-metric" data-metric="top">Top set</button></div></div>' +
       body + '</section>';
   }
-  // Sets logged this week against the plan, by muscle group: one bar each, the plan as the track.
+  // Sets logged this week against the plan, by muscle group, as a body map: each muscle shaded by
+  // the share of its planned sets that are logged (one hue, light to full; empty is the surface
+  // grey), front and back. A tap on a muscle reads out its count, and the list under the map keeps
+  // every number in view, including Conditioning and Power, which have no muscle to shade.
+  // The groups are movement patterns, so each is drawn on the muscles it mainly trains: a press on
+  // the chest, a pull-down on the lats, a hinge on the hamstrings and lower back, and Arms on both
+  // the biceps (front) and triceps (back).
+  var BODY_REGIONS = {
+    front: [
+      ['Vertical_Push', 'ellipse', 'cx="31" cy="35" rx="8" ry="7"'], ['Vertical_Push', 'ellipse', 'cx="69" cy="35" rx="8" ry="7"'],
+      ['Horizontal_Push', 'path', 'd="M49 30 L37 31 Q31 36 33 46 Q41 51 49 48 Z"'], ['Horizontal_Push', 'path', 'd="M51 30 L63 31 Q69 36 67 46 Q59 51 51 48 Z"'],
+      ['Arms', 'ellipse', 'cx="25" cy="57" rx="6" ry="12"'], ['Arms', 'ellipse', 'cx="75" cy="57" rx="6" ry="12"'],
+      ['Core', 'rect', 'x="42" y="51" width="16" height="37" rx="5"'],
+      ['Core', 'path', 'd="M40 52 L35 54 Q34 72 38 88 L41 88 Z"'], ['Core', 'path', 'd="M60 52 L65 54 Q66 72 62 88 L59 88 Z"'],
+      ['Quad', 'ellipse', 'cx="41" cy="124" rx="9" ry="22"'], ['Quad', 'ellipse', 'cx="59" cy="124" rx="9" ry="22"']
+    ],
+    back: [
+      ['Horizontal_Pull', 'path', 'd="M50 26 L37 32 L39 50 L50 57 L61 50 L63 32 Z"'],
+      ['Vertical_Push', 'ellipse', 'cx="31" cy="35" rx="8" ry="7"'], ['Vertical_Push', 'ellipse', 'cx="69" cy="35" rx="8" ry="7"'],
+      ['Vertical_Pull', 'path', 'd="M38 51 Q32 60 35 74 L45 78 L48 58 Z"'], ['Vertical_Pull', 'path', 'd="M62 51 Q68 60 65 74 L55 78 L52 58 Z"'],
+      ['Arms', 'ellipse', 'cx="25" cy="57" rx="6" ry="12"'], ['Arms', 'ellipse', 'cx="75" cy="57" rx="6" ry="12"'],
+      ['Hinge_Hamstring', 'rect', 'x="44" y="79" width="12" height="11" rx="3"'],
+      ['Glute', 'ellipse', 'cx="42" cy="100" rx="8.5" ry="9"'], ['Glute', 'ellipse', 'cx="58" cy="100" rx="8.5" ry="9"'],
+      ['Hinge_Hamstring', 'ellipse', 'cx="41" cy="128" rx="8" ry="18"'], ['Hinge_Hamstring', 'ellipse', 'cx="59" cy="128" rx="8" ry="18"'],
+      ['Calf', 'ellipse', 'cx="41" cy="164" rx="7" ry="14"'], ['Calf', 'ellipse', 'cx="59" cy="164" rx="7" ry="14"']
+    ]
+  };
+  // The parts with nothing to shade (head, hands, joints): drawn so the figure reads as a body.
+  var BODY_PLAIN = {
+    both: '<circle cx="50" cy="13" r="9"/><rect x="46" y="21" width="8" height="6" rx="2"/>' +
+      '<ellipse cx="21" cy="85" rx="5" ry="13"/><ellipse cx="79" cy="85" rx="5" ry="13"/>' +
+      '<circle cx="19" cy="102" r="4"/><circle cx="81" cy="102" r="4"/>' +
+      '<circle cx="41" cy="148" r="4"/><circle cx="59" cy="148" r="4"/>' +
+      '<ellipse cx="40" cy="187" rx="6" ry="3"/><ellipse cx="60" cy="187" rx="6" ry="3"/>',
+    front: '<path d="M38 90 L62 90 L60 100 L50 104 L40 100 Z"/><ellipse cx="41" cy="166" rx="6" ry="17"/><ellipse cx="59" cy="166" rx="6" ry="17"/>',
+    back: ''
+  };
+  var BODY_NAMES = { Horizontal_Push: 'Chest', Vertical_Push: 'Shoulders', Horizontal_Pull: 'Upper back', Vertical_Pull: 'Lats',
+    Quad: 'Quads', Hinge_Hamstring: 'Hamstrings and lower back', Glute: 'Glutes', Calf: 'Calves', Core: 'Abs', Arms: 'Arms' };
   function weekSetsCard() {
     var week = state.cursor.week, pr = programme();
     var plan = E.weeklyVolume(pr, week, ctx()), done = {};
@@ -3813,15 +3969,42 @@ details.info .row{margin-top:10px}
     if (!groups.length) { return ''; }
     groups.sort(function (a, b) { return (plan[b] || 0) - (plan[a] || 0); });
     var totalDone = groups.reduce(function (t, g) { return t + (done[g] || 0); }, 0), totalPlan = groups.reduce(function (t, g) { return t + (plan[g] || 0); }, 0);
-    return '<section class="card"><h2>Sets this week · week ' + week + '</h2>' +
-      '<p class="hint">' + totalDone + ' of ' + totalPlan + ' planned sets logged, by muscle group.</p>' +
-      '<div class="meters">' + groups.map(function (g) {
-        var d = done[g] || 0, p = plan[g] || 0, pct = p ? Math.min(100, d / p * 100) : (d ? 100 : 0);
-        return '<div class="meter-row"><span class="meter-k">' + esc(pretty(g)) + '</span>' +
-          '<span class="meter" role="img" aria-label="' + esc(pretty(g) + ': ' + d + ' of ' + p + ' sets') + '"><i style="width:' + pct + '%"></i></span>' +
-          '<span class="meter-v">' + d + ' / ' + p + '</span></div>';
-      }).join('') + '</div></section>';
+    // The movement pattern is named only where the muscle name does not already say it.
+    function label(g) { return BODY_NAMES[g] ? BODY_NAMES[g] + (/_(Push|Pull)$/.test(g) ? ' (' + pretty(g).toLowerCase() + ')' : '') : pretty(g); }
+    function readout(g) { return label(g) + ': ' + (done[g] || 0) + ' of ' + (plan[g] || 0) + ' planned sets'; }
+    // Share of the plan logged, 0 to 1. A group done with nothing planned counts as full.
+    function share(g) { var d = done[g] || 0, p = plan[g] || 0; return p ? Math.min(1, d / p) : (d ? 1 : 0); }
+    function fig(side) {
+      return '<g class="bm-plain">' + BODY_PLAIN.both + BODY_PLAIN[side] + '</g>' +
+        BODY_REGIONS[side].map(function (r) {
+          var g = r[0], f = share(g);
+          return '<' + r[1] + ' ' + r[2] + ' class="bm-m' + (f ? '' : ' bm-zero') + '"' + (f ? ' style="fill-opacity:' + (0.28 + 0.72 * f).toFixed(2) + '"' : '') +
+            ' data-bm="' + g + '" data-read="' + esc(readout(g)) + '" tabindex="0" role="button" aria-label="' + esc(readout(g)) + '"><title>' + esc(readout(g)) + '</title></' + r[1] + '>';
+        }).join('');
+    }
+    return '<section class="card bodymap-card"><h2>Sets this week · week ' + week + '</h2>' +
+      '<p class="hint">' + totalDone + ' of ' + totalPlan + ' planned sets logged. Each muscle fills in as its sets are done; tap one for its count.</p>' +
+      '<svg class="bodymap" viewBox="0 0 220 204" role="img" aria-label="Sets logged this week by muscle, front and back">' +
+      '<g transform="translate(4,0)">' + fig('front') + '</g><g transform="translate(116,0)">' + fig('back') + '</g>' +
+      '<text x="54" y="202" text-anchor="middle" class="bm-t">Front</text><text x="166" y="202" text-anchor="middle" class="bm-t">Back</text></svg>' +
+      '<p class="bm-read" aria-live="polite">Tap a muscle</p>' +
+      '<div class="bm-key" aria-hidden="true"><span><i class="bm-sw bm-zero"></i>none yet</span><span><i class="bm-sw" style="fill-opacity:.64;opacity:.64"></i>half</span><span><i class="bm-sw"></i>all planned</span></div>' +
+      '<ul class="bm-list">' + groups.map(function (g) {
+        var d = done[g] || 0, p = plan[g] || 0;
+        return '<li data-bm-li="' + esc(g) + '"><span>' + esc(BODY_NAMES[g] || pretty(g)) + '</span><b>' + d + ' / ' + p + '</b></li>';
+      }).join('') + '</ul></section>';
   }
+  document.addEventListener('click', function (e) {
+    var m = e.target.closest ? e.target.closest('[data-bm]') : null;
+    if (!m) { return; }
+    var card = m.closest('.bodymap-card');
+    card.querySelectorAll('[data-bm]').forEach(function (x) { x.classList.toggle('on', x.dataset.bm === m.dataset.bm); });
+    card.querySelectorAll('[data-bm-li]').forEach(function (x) { x.classList.toggle('on', x.dataset.bmLi === m.dataset.bm); });
+    card.querySelector('.bm-read').textContent = m.dataset.read;
+  });
+  document.addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.bm) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+  });
   // Each exercise's best: heaviest set and best estimated 1RM, with where it was done.
   function bestsCardHtml() {
     var names = chartExercises();
@@ -3851,7 +4034,7 @@ details.info .row{margin-top:10px}
           '<td>' + (r.e1 ? '<b>' + fmt(Math.round(r.e1.v * 2) / 2) + '</b>' + (r.e1.high ? '*' : '') + ' <span class="hint sm">' + at(r.e1.at) + '</span>' : '–') + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="hint sm">' + (PLAIN ? 'Est. 1RM counts sets of 10 reps or fewer.' : 'Est. 1RM: for a main lift, the all-out final set of each session only (a Realization AMRAP, or a set logged with 0 reps left; not the ramp before it); * means that set was over 10 reps and reads high. For anything else, sets of 10 reps or fewer.') + '</p></section>';
   }
-  function progressExtrasHtml() { return EXTRAS ? exerciseChartCard() + weekSetsCard() + bestsCardHtml() : ''; }
+  function progressExtrasHtml() { return EXTRAS ? exerciseChartCard() + weekSetsCard() + readinessCardProgress() + bestsCardHtml() : ''; }
   document.addEventListener('click', function (e) {
     var hit = e.target.closest ? e.target.closest('[data-tip]') : null;
     if (!hit) { return; }
@@ -4732,6 +4915,195 @@ details.info .row{margin-top:10px}
       : 'Skipped ' + entry.movement + ' · ' + reason, reason === 'Pain or niggle' ? 6000 : 0);
   }
 
+  /* ---------------- readiness (v3) ---------------- */
+
+  // Four taps before a session: sleep, stress, soreness and motivation, each 1 to 5 with 5 the good
+  // end. It does not change the plan (the method is fixed); it records the state you trained in, so
+  // a run of poor sleep or a stressful week can be set beside how the sessions went. Kept apart from
+  // the session log (state.readiness, by cycle, week and day), so a session with no sets logged is
+  // not made to look trained.
+  var READINESS = [
+    { id: 'sleep', label: 'Sleep', short: 'sleep', lo: 'poor', hi: 'great' },
+    { id: 'stress', label: 'Stress', short: 'stress', lo: 'very high', hi: 'calm' },
+    { id: 'sore', label: 'Soreness', short: 'soreness', lo: 'very sore', hi: 'fresh' },
+    { id: 'drive', label: 'Motivation', short: 'motivation', lo: 'none', hi: 'keen' }
+  ];
+  var readyOpen = false;
+  function readinessKey(week, day, cycle) { return (cycle || state.cycle || 1) + '|' + week + '|' + day; }
+  function readinessFor(week, day, cycle) { return (state.readiness || {})[readinessKey(week, day, cycle)] || null; }
+  function readinessScore(r) {
+    if (!r) { return null; }
+    var vals = READINESS.map(function (q) { return r[q.id]; }).filter(function (v) { return v; });
+    if (!vals.length) { return null; }
+    return Math.round(vals.reduce(function (t, v) { return t + v; }, 0) / vals.length * 10) / 10;
+  }
+  function readinessCard(week, day) {
+    if (!ONBOARDING) { return ''; }
+    var r = readinessFor(week, day) || {};
+    if (r.skipped) { return ''; }
+    var answered = READINESS.filter(function (q) { return r[q.id]; }).length;
+    var score = readinessScore(r);
+    var low = score !== null && score <= 2.5 && answered === READINESS.length;
+    var lowNote = low ? '<p class="hint ready-low">A low day. The plan stands: warm up slowly, and stop the last main set where this week\'s reps in reserve say. One bad day is a day, not a trend.</p>' : '';
+    if (answered === READINESS.length && !readyOpen) {
+      return '<div class="card ready ready-done"><p class="ready-line">Readiness <b>' + score + '</b> / 5 · ' +
+        READINESS.map(function (q) { return q.short + ' ' + r[q.id]; }).join(' · ') +
+        ' <button type="button" class="small" data-action="ready-edit">Change</button></p>' + lowNote + '</div>';
+    }
+    return '<div class="card ready"><h2>How are you today?</h2><p class="hint">Four taps, 5 is the good end of each. It does not change the plan; it lets you see how your sessions track your sleep and stress.</p>' +
+      READINESS.map(function (q) {
+        return '<div class="ready-q"><div class="ready-k"><b>' + q.label + '</b><span class="hint sm">1 ' + q.lo + ' · 5 ' + q.hi + '</span></div><div class="ready-row">' +
+          [1, 2, 3, 4, 5].map(function (v) {
+            return '<button type="button" class="ready-b" data-action="ready" data-q="' + q.id + '" data-v="' + v + '" aria-pressed="' + (r[q.id] === v) + '" aria-label="' + q.label + ' ' + v + '">' + v + '</button>';
+          }).join('') + '</div></div>';
+      }).join('') +
+      // The first time through the card folds itself once all four are in; changing an answer
+      // keeps it open until Done.
+      (answered ? '' : '<div class="row"><button type="button" class="small" data-action="ready-skip">Not today</button></div>') +
+      (readyOpen && answered === READINESS.length ? '<div class="row"><button type="button" class="small primary" data-action="ready-done">Done</button></div>' : '') + '</div>';
+  }
+  function paintReadiness() {
+    var el = document.querySelector('#app .card.ready');
+    var html = readinessCard(state.cursor.week, state.cursor.day);
+    var tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    var fresh = tmp.firstElementChild;
+    if (fresh) { fresh.insertAdjacentHTML('afterbegin', CORNERS); }
+    if (el && fresh) { el.replaceWith(fresh); }
+    else if (el) { el.remove(); }
+  }
+  function readinessAction(btn, a) {
+    if (!state.readiness) { state.readiness = {}; }
+    var k = readinessKey(state.cursor.week, state.cursor.day);
+    var r = state.readiness[k] || {};
+    if (a === 'ready-skip') { r = { skipped: true }; readyOpen = false; }
+    else if (a === 'ready-edit') { readyOpen = true; paintReadiness(); return; }
+    else if (a === 'ready-done') { readyOpen = false; paintReadiness(); return; }
+    else {
+      var v = Number(btn.dataset.v);
+      r[btn.dataset.q] = r[btn.dataset.q] === v ? undefined : v;
+      if (r[btn.dataset.q] === undefined) { delete r[btn.dataset.q]; }
+      r.at = new Date().toISOString().slice(0, 10);
+    }
+    state.readiness[k] = r;
+    save();
+    paintReadiness();
+  }
+  // Progress: readiness beside the main lift's final set, session by session (this cycle).
+  function readinessCardProgress() {
+    if (!ONBOARDING || !state.readiness) { return ''; }
+    var rows = [];
+    for (var w = 1; w <= P0.weeks; w++) {
+      for (var d = 0; d < state.programme.days.length; d++) {
+        var r = readinessFor(w, d), sc = readinessScore(r);
+        if (sc === null) { continue; }
+        var l = state.logs[logKey(w, d)], tops = [];
+        if (l) {
+          Object.keys(l.slots || {}).forEach(function (id) {
+            var e = l.slots[id];
+            if (!e || !wasMainSlot(state.programme, d, id)) { return; }
+            var f = mainFinalSet(state.programme, w, d, id, e);
+            if (f && f.reps) { tops.push(esc(e.movement) + ' ' + fmt(f.kg) + ' × ' + f.reps); }
+          });
+        }
+        rows.push('<tr><td>Wk ' + w + ' · ' + esc(state.programme.days[d].name) + '</td><td><b>' + sc + '</b></td><td>' + (r.sleep || '–') + '</td><td>' + (r.stress || '–') + '</td><td>' + (tops.join('<br>') || '–') + '</td></tr>');
+      }
+    }
+    if (!rows.length) { return ''; }
+    return '<section class="card"><h2>Readiness</h2><p class="hint">How you came in, beside the last main set of the session. 5 is the good end of each.</p>' +
+      '<div class="scroll"><table class="table"><thead><tr><th>Session</th><th>Score</th><th>Sleep</th><th>Stress</th><th>Last main set</th></tr></thead><tbody>' +
+      rows.slice(-12).reverse().join('') + '</tbody></table></div></section>';
+  }
+
+  /* ---------------- pinned notes ---------------- */
+
+  // A note that belongs to the exercise, not the session: seat height, grip, a niggle to work round.
+  // Kept by name (matched ignoring case and spacing, like history), so it follows the exercise into
+  // any slot and any later block. Saved on change and painted in place, no re-render.
+  function pinnedNote(name) {
+    var notes = state.movementNotes;
+    return notes && notes[nameKey(name)] ? notes[nameKey(name)] : '';
+  }
+  function setPinnedNote(name, text) {
+    text = String(text || '').trim().slice(0, 120);
+    if (!state.movementNotes) { state.movementNotes = {}; }
+    if (text) { state.movementNotes[nameKey(name)] = text; } else { delete state.movementNotes[nameKey(name)]; }
+    save();
+    document.querySelectorAll('#app .card.slot').forEach(function (card) {
+      if (nameKey(card.dataset.movement) !== nameKey(name)) { return; }
+      var el = card.querySelector('.pin-note');
+      if (el) { el.querySelector('span').textContent = text; el.hidden = !text; }
+    });
+    toast(text ? 'Note pinned to ' + name : 'Note removed');
+  }
+
+  /* ---------------- clearing an exercise ---------------- */
+
+  // Take every logged set of one exercise out of this session, to start it again (a wrong weight
+  // carried through, the wrong sets logged). It asks first and can be undone for a few seconds.
+  // A weight increase the session had earned is taken back first: it is recorded on the log
+  // entry, so deleting the entry alone would leave the raised weight in the weeks to come.
+  var clearedUndo = null, clearedTimer = null;
+  function clearExercise(slotId) {
+    var card = document.querySelector('#app .card.slot[data-slot="' + slotId + '"]');
+    if (!card) { return; }
+    readSession();
+    var week = state.cursor.week, day = state.cursor.day;
+    var log = state.logs[logKey(week, day)];
+    var entry = log && log.slots[slotId];
+    var n = entry ? (entry.sets || []).filter(function (x) { return x && x.reps !== null && x.reps !== undefined; }).length : 0;
+    if (!n) { toast('Nothing logged for ' + card.dataset.movement + ' yet'); return; }
+    if (!confirm('Clear the ' + n + ' logged set' + (n === 1 ? '' : 's') + ' of ' + entry.movement + ' in this session and start it again?')) { return; }
+    var saved = JSON.parse(JSON.stringify(entry));
+    delete saved.bump; delete saved.suggestBump;
+    var p = E.prescribeDay(programme(), week, day, ctx()).filter(function (x) { return x.id === slotId; })[0];
+    if (p && (entry.bump || entry.suggestBump !== undefined)) { undoBump(week, day, p, entry); }
+    delete log.slots[slotId];
+    if (!Object.keys(log.slots).length) { delete state.logs[logKey(week, day)]; }
+    // The page holds the sets too (readSession reads them back), so they are emptied there as well.
+    card.querySelectorAll('.editor').forEach(function (ed) {
+      ed.querySelector('.in-reps').value = '';
+      ed.querySelector('.in-rir').value = '';
+      ed.dataset.logged = '0';
+    });
+    if (state.restTimer && state.restTimer.name === entry.movement) { delete state.restTimer; }
+    save(); render(); paintRest();
+    clearedUndo = { week: week, day: day, slot: slotId, entry: saved, date: log.date };
+    showClearUndo('Cleared ' + entry.movement + ' · ' + n + ' set' + (n === 1 ? '' : 's'));
+  }
+  function showClearUndo(text) {
+    var el = document.getElementById('clear-undo');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'clear-undo'; el.className = 'undo-bar'; el.setAttribute('role', 'status');
+      el.innerHTML = '<span class="undo-t"></span><button type="button" data-action="clear-undo">Undo</button>';
+      document.body.appendChild(el);
+    }
+    el.querySelector('.undo-t').textContent = text;
+    el.hidden = false;
+    if (clearedTimer) { clearTimeout(clearedTimer); }
+    clearedTimer = setTimeout(function () { el.hidden = true; clearedUndo = null; }, 8000);
+  }
+  function undoClearExercise() {
+    var el = document.getElementById('clear-undo');
+    if (el) { el.hidden = true; }
+    if (clearedTimer) { clearTimeout(clearedTimer); clearedTimer = null; }
+    var u = clearedUndo; clearedUndo = null;
+    if (!u) { return; }
+    var log = logFor(u.week, u.day);
+    if (!log.date && u.date) { log.date = u.date; }
+    log.slots[u.slot] = u.entry;
+    // The bump, if the sets had earned one, is earned again from the sets themselves.
+    progressAccessories(u.week, u.day);
+    save();
+    if (state.ui.tab === 'today' && state.cursor.week === u.week && state.cursor.day === u.day) {
+      // Drafts collected from the emptied card must not be put back over the restored sets.
+      delete draftStore[logKey(u.week, u.day)]; shownSession = null;
+    }
+    render();
+    toast('Brought back');
+  }
+
   /* ---------------- swapping an exercise on the fly ---------------- */
 
   // Replace the exercise in one slot, either for this session only or for the
@@ -5155,6 +5527,12 @@ details.info .row{margin-top:10px}
       if (state.ui.tab === 'today') { readSession(); }
       swapOpen = null; skipOpen = null; moveOpen = null;
       state.ui.tab = btn.dataset.tab; save(); render();
+    } else if (a === 'ready' || a === 'ready-skip' || a === 'ready-edit' || a === 'ready-done') {
+      readinessAction(btn, a);
+    } else if (a === 'clear-exercise') {
+      clearExercise(btn.dataset.slot);
+    } else if (a === 'clear-undo') {
+      undoClearExercise();
     } else if (a === 'swap-open') {
       readSession(); save();
       skipOpen = null; swapOpen = btn.dataset.slot; render();
@@ -5493,6 +5871,55 @@ details.info .row{margin-top:10px}
     });
   }
 
+  // Safari on iOS 26 does not always put the visible part of the page back where it was after
+  // the keyboard closes (visualViewport.offsetTop stays set), and anything fixed to the bottom of
+  // the screen is then drawn partway up: the tab bar floating mid-page. The bars are pinned to
+  // what is actually visible instead: --vv-b moves the bottom ones (tab bar, set sheet, undo bars)
+  // and --vv-t the rest timer at the top. Both are 0 whenever Safari behaves. The probe measures
+  // the box fixed elements are placed against; Google's visual viewport sample uses the same sum.
+  var vvProbe = null, vvQueued = false, vvLast = '';
+  function pinBars() {
+    vvQueued = false;
+    var vv = window.visualViewport;
+    if (!vv || !document.body) { return; }
+    if (!vvProbe) {
+      vvProbe = document.createElement('div');
+      vvProbe.setAttribute('aria-hidden', 'true');
+      vvProbe.style.cssText = 'position:fixed;top:0;bottom:0;left:0;width:1px;visibility:hidden;pointer-events:none';
+      document.body.appendChild(vvProbe);
+    }
+    var layoutH = vvProbe.getBoundingClientRect().height;
+    var a = document.activeElement;
+    var typing = !!a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !a.readOnly;
+    var b = 0, t = 0;
+    // Pinch zoom moves the visible part on purpose; leave the bars alone then.
+    if (Math.abs((vv.scale || 1) - 1) < 0.01) {
+      b = Math.round(layoutH - vv.height - vv.offsetTop);
+      t = Math.max(0, Math.round(vv.offsetTop));
+      if (Math.abs(b) > layoutH * 0.75) { b = 0; }
+    }
+    // With the keyboard up the tab bar has nothing to offer and would sit on top of it.
+    document.body.classList.toggle('kb-open', typing && vv.height < layoutH - 120);
+    var key = b + '|' + t;
+    if (key === vvLast) { return; }
+    vvLast = key;
+    document.documentElement.style.setProperty('--vv-b', b + 'px');
+    document.documentElement.style.setProperty('--vv-t', t + 'px');
+  }
+  function queuePin() {
+    if (vvQueued) { return; }
+    vvQueued = true;
+    (window.requestAnimationFrame || setTimeout)(pinBars);
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', queuePin);
+    window.visualViewport.addEventListener('scroll', queuePin);
+    window.addEventListener('scroll', queuePin, { passive: true });
+    document.addEventListener('focusin', queuePin);
+    document.addEventListener('focusout', function () { setTimeout(queuePin, 300); });
+    queuePin();
+  }
+
   document.addEventListener('input', function (e) {
     if (e.target.classList && e.target.classList.contains('tr-reps')) { trackerInput(e.target); }
     else if (e.target.classList && (e.target.classList.contains('nc-kg') || e.target.classList.contains('nc-reps'))) { ncResultInput(e.target); }
@@ -5553,6 +5980,7 @@ details.info .row{margin-top:10px}
   document.addEventListener('change', function (e) {
     var t = e.target;
     if (t.classList && t.classList.contains('lib-r')) { libRepsChange(t.closest('.lib-reps-row')); return; }
+    if (t.classList && t.classList.contains('pin-in')) { setPinnedNote(t.dataset.movement, t.value); return; }
     if (t.closest && t.closest('.editor')) { persistSession(); return; }
     if (t.classList.contains('lib-equip')) {
       var lname = t.dataset.movement;
