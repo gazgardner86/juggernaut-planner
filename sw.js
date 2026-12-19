@@ -3,7 +3,7 @@
  * deploy is picked up when there is signal; the cache answers when there
  * isn't (gym basements, no reception).
  */
-var CACHE = 'juggernaut-202612191135';
+var CACHE = 'juggernaut-202612191709';
 var ASSETS = ['./', './index.html', './trainer.html', './trainer3.html', './trainer-w.html', './juggernaut.html', './manifest.webmanifest', './manifest-trainer.webmanifest', './manifest-trainer3.webmanifest', './manifest-trainer-w.webmanifest'];
 
 self.addEventListener('install', function (e) {
@@ -19,8 +19,10 @@ self.addEventListener('activate', function (e) {
   e.waitUntil(
     caches.keys()
       .then(function (keys) {
+        // Only this site's own old caches: Cache Storage is shared by every app on the origin
+        // (gazgardner86.github.io), and Validus Training keeps its offline copy there too.
         return Promise.all(keys.map(function (k) {
-          return k === CACHE ? null : caches.delete(k);
+          return k !== CACHE && k.indexOf('juggernaut-') === 0 ? caches.delete(k) : null;
         }));
       })
       .then(function () { return self.clients.claim(); })
